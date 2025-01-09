@@ -1,7 +1,11 @@
 package bot1;
 
-public class Unit {
+import battlecode.common.RobotController;
+import bot1.pathing.PathFinder;
+
+public class Unit extends RobotPlayer {
     public void init() {
+        PathFinder.init(rc);
     }
     public void initTurn() {
     }

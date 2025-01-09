@@ -2,8 +2,12 @@ package bot1;
 
 import battlecode.common.*;
 import bot1.fast.*;
+import bot1.pathing.PathingTest;
 
-public strictfp class RobotPlayer {
+/*
+1. mopper double penalty not implemented
+*/
+public class RobotPlayer {
     static RobotController rc;
     static Unit unit;
     static int H, W;
@@ -12,6 +16,7 @@ public strictfp class RobotPlayer {
     @SuppressWarnings("unused")
     public static void run(RobotController r) throws GameActionException {
         rc = r; //this should always go first
+        unit = new Unit();
 
         H = rc.getMapHeight();
         W = rc.getMapWidth();
@@ -26,12 +31,16 @@ public strictfp class RobotPlayer {
         while (true) {
             try {
                 int round = rc.getRoundNum();
-                unit.initTurn();
-                Debug.addBytecodeCheckpoint("init");
-                unit.play();
-                Debug.addBytecodeCheckpoint("play");
-                unit.endTurn();
-                Debug.addBytecodeCheckpoint("end");
+                if (Constants.PATHING_TEST) {
+                    PathingTest.run(rc);
+                } else {
+                    unit.initTurn();
+                    Debug.addBytecodeCheckpoint("init");
+                    unit.play();
+                    Debug.addBytecodeCheckpoint("play");
+                    unit.endTurn();
+                    Debug.addBytecodeCheckpoint("end");
+                }
 
                 int roundEnd = rc.getRoundNum();
                 if (round < roundEnd){
