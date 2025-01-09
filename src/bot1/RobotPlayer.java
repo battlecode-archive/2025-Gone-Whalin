@@ -31,16 +31,12 @@ public class RobotPlayer {
         while (true) {
             try {
                 int round = rc.getRoundNum();
-                if (Constants.PATHING_TEST) {
-                    PathingTest.run(rc);
-                } else {
-                    unit.initTurn();
-                    Debug.addBytecodeCheckpoint("init");
-                    unit.play();
-                    Debug.addBytecodeCheckpoint("play");
-                    unit.endTurn();
-                    Debug.addBytecodeCheckpoint("end");
-                }
+                unit.initTurn();
+                Debug.addBytecodeCheckpoint("init");
+                unit.play();
+                Debug.addBytecodeCheckpoint("play");
+                unit.endTurn();
+                Debug.addBytecodeCheckpoint("end");
 
                 int roundEnd = rc.getRoundNum();
                 if (round < roundEnd){

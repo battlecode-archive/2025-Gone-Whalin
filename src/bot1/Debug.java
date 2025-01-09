@@ -14,6 +14,7 @@ public class Debug extends RobotPlayer {
 
     static void init() {
         sb = new StringBuilder();
+        bytecodeDebug = new StringBuilder();
     }
 
     static void flush() {
