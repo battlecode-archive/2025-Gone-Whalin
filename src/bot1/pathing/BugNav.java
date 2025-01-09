@@ -35,27 +35,44 @@ public class BugNav {
         return turnDir == 0 ? dir.rotateLeft() : dir.rotateRight();
     }
 
-    private static Direction getSimpleAvoidance(Direction dir) throws GameActionException {
+    private static Direction cmpDir(Direction d1,  Direction d2) throws GameActionException {
+        /*
+        Assume both dir are movable
+         */
+        if (d1 == null)
+            return d2;
+        if (d2 == null)
+            return d1;
+        MapLocation l1 = rc.getLocation().add(d1);
+        MapLocation l2 = rc.getLocation().add(d2);
+        PaintType p1 = rc.senseMapInfo(l1).getPaint();
+        PaintType p2 = rc.senseMapInfo(l2).getPaint();
+        if (p1.isAlly() && !p2.isAlly())
+            return d1;
+        if (p2.isAlly() && !p1.isAlly())
+            return d2;
+        if (p1.isEnemy() && !p2.isEnemy())
+            return d2;
+        if (p2.isEnemy() && !p1.isEnemy())
+            return d1;
+        if (l1.distanceSquaredTo(target) < l2.distanceSquaredTo(target))
+            return d1;
+        if (l2.distanceSquaredTo(target) < l1.distanceSquaredTo(target))
+            return d2;
+        return FastMath.rand256() % 2 == 0 ? d1 : d2;
+    }
+
+    private static Direction getSimpleMove(Direction dir) throws GameActionException {
+        Direction bestDir = null;
+        if (canMove(dir))
+            bestDir = dir;
         Direction dirL = dir.rotateLeft();
-        MapLocation locL = rc.getLocation().add(dirL);
         Direction dirR = dir.rotateRight();
-        MapLocation locR = rc.getLocation().add(dirR);
-        if (target.distanceSquaredTo(locL) < target.distanceSquaredTo(locR)) {
-            if (canMove(dirL)) {
-                return dirL;
-            }
-            if (canMove(dirR)) {
-                return dirR;
-            }
-        } else {
-            if (canMove(dirL)) {
-                return dirL;
-            }
-            if (canMove(dirR)) {
-                return dirR;
-            }
-        }
-        return null;
+        if (canMove(dirL))
+            bestDir = cmpDir(bestDir, dirL);
+        if (canMove(dirR))
+            bestDir = cmpDir(bestDir, dirR);
+        return bestDir;
     }
 
     private static Direction getMoveDir() throws GameActionException {
@@ -70,8 +87,6 @@ public class BugNav {
             resetPathfinding();
         }
         Debug.addIndicatorString(Debug.INFO, String.format("move%sst%dcnt%d", target, stuckCnt, dirStack.size));
-        if (dirStack.size > 0) {
-        }
         prevTarget = target;
         if (visistedLocs.contains(rc.getLocation())) {
             stuckCnt++;
@@ -80,15 +95,10 @@ public class BugNav {
             visistedLocs.add(rc.getLocation());
         }
         if (dirStack.size == 0) {
-            stackDepthCutoff = 8;
             Direction dir = rc.getLocation().directionTo(target);
-            if (canMove(dir)) {
-                return dir;
-            }
-            // go around simple obstacle if possible
-            Direction simpleAvoidance = getSimpleAvoidance(dir);
-            if (simpleAvoidance != null) {
-                return simpleAvoidance;
+            Direction simpleMove = getSimpleMove(dir);
+            if (simpleMove != null) {
+                return simpleMove;
             }
             currentTurnDir = getTurnDir(dir);
             // obstacle encountered, rotate and add new dirs to stack
@@ -132,9 +142,9 @@ public class BugNav {
             }
             if (dirStack.size == 0) {
                 Direction dir = rc.getLocation().directionTo(target);
-                Direction simpleAvoidance = getSimpleAvoidance(dir);
-                if (simpleAvoidance != null) {
-                    return simpleAvoidance;
+                Direction simpleMove = getSimpleMove(dir);
+                if (simpleMove != null) {
+                    return simpleMove;
                 }
                 dirStack.push(dir);
             }
