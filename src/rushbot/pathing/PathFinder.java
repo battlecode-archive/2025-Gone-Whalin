@@ -1,4 +1,4 @@
-package bot1.pathing;
+package rushbot.pathing;
 
 import battlecode.common.GameActionException;
 import battlecode.common.MapLocation;

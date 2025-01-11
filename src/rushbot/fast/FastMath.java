@@ -1,4 +1,4 @@
-package bot1.fast;
+package rushbot.fast;
 
 import battlecode.common.*;
 

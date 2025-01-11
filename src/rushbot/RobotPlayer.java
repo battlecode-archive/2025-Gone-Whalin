@@ -1,8 +1,8 @@
-package bot1;
+package rushbot;
 
 import battlecode.common.*;
-import bot1.fast.*;
-import bot1.pathing.PathingTest;
+import rushbot.fast.*;
+import rushbot.pathing.PathingTest;
 
 /*
 1. mopper double penalty not implemented

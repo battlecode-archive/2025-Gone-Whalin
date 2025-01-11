@@ -1,9 +1,9 @@
-package bot1.pathing;
+package rushbot.pathing;
 
 import battlecode.common.*;
-import bot1.fast.FastLocSet;
-import bot1.Debug;
-import bot1.fast.FastMath;
+import rushbot.fast.FastLocSet;
+import rushbot.Debug;
+import rushbot.fast.FastMath;
 
 public class BugNav {
     private static DirectionStack dirStack = new DirectionStack();

@@ -1,10 +1,10 @@
-package bot1;
+package rushbot;
 
 import battlecode.common.Direction;
 
 public class Constants {
     public static boolean DEBUG_FAIL_FAST = true;
-    public static boolean PATHING_TEST = true;
+    public static boolean PATHING_TEST = false;
 
     public static final Direction[] MOVEABLE_DIRECTIONS = {
             Direction.NORTH,

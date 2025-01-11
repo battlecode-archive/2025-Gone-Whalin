@@ -1,9 +1,9 @@
-package bot1.pathing;
+package rushbot.pathing;
 
 import battlecode.common.*;
-import bot1.Constants;
-import bot1.Debug;
-import bot1.fast.FastMath;
+import rushbot.Constants;
+import rushbot.Debug;
+import rushbot.fast.FastMath;
 
 public class PathingTest {
     private static int unitSpawned = 0;

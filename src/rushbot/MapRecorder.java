@@ -1,4 +1,4 @@
-package bot1;
+package rushbot;
 
 import battlecode.common.*;
 
@@ -8,7 +8,7 @@ public class MapRecorder extends RobotPlayer {
     public static final char RUIN_BIT = 1 << 2;
 
     private static char[] vals = Constants.STRING_LEN_4200.toCharArray();
-    private static boolean symConfimred = false;
+    private static boolean symConfirmed = false;
     // bit 0b100 means rotational eliminated, 0b010 vertical, 0b001 horizontal
     private static int symmetry;
 
@@ -36,7 +36,7 @@ public class MapRecorder extends RobotPlayer {
                 vals[locID] = SEEN_BIT;
             }
 
-            if (!symConfimred) {
+            if (!symConfirmed) {
                 for (int sym = 0b100; sym > 0; sym >>= 1) {
                     if ((sym & symmetry) > 0)
                         continue;
@@ -76,7 +76,7 @@ public class MapRecorder extends RobotPlayer {
         symmetry |= sym;
         switch (symmetry) {
             case 0b011: case 0b101: case 0b110:
-                symConfimred = true;
+                symConfirmed = true;
         }
         Debug.println(Debug.INFO, String.format("eliminate sym %d at %d %d now sym=%d", sym, loc.x, loc.y, symmetry));
     }
