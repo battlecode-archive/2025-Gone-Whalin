@@ -2,16 +2,18 @@ package bot1;
 
 import battlecode.common.*;
 import bot1.fast.*;
-import bot1.pathing.PathingTest;
+import bot1.units.Mopper;
+import bot1.units.Soldier;
+import bot1.units.Splasher;
+import bot1.units.Unit;
 
 /*
 1. mopper double penalty not implemented
 */
 public class RobotPlayer {
-    static RobotController rc;
-    static Unit unit;
-    static int H, W;
-    static Team myTeam, oppTeam;
+    public static RobotController rc;
+    public static int H, W;
+    public static Team myTeam, oppTeam;
 
     @SuppressWarnings("unused")
     public static void run(RobotController r) throws GameActionException {
@@ -59,4 +61,12 @@ public class RobotPlayer {
         }
     }
 
+    private static void init() throws GameActionException {
+        switch (rc.getType()) {
+            case MOPPER: Mopper.init(); break;
+            case SOLDIER: Soldier.init(); break;
+            case SPLASHER: Splasher.init(); break;
+            default: Unit.init(); break;
+        }
+    }
 }

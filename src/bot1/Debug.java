@@ -12,7 +12,7 @@ public class Debug extends RobotPlayer {
     public static StringBuilder bytecodeDebug;
     private static StringBuilder sb;
 
-    static void init() {
+    static void init() throws GameActionException {
         sb = new StringBuilder();
         bytecodeDebug = new StringBuilder();
     }
