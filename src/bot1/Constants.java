@@ -4,7 +4,7 @@ import battlecode.common.Direction;
 
 public class Constants {
     public static boolean DEBUG_FAIL_FAST = true;
-    public static boolean PATHING_TEST = true;
+    public static boolean PATHING_TEST = false;
 
     public static final Direction[] MOVEABLE_DIRECTIONS = {
             Direction.NORTH,
@@ -34,4 +34,10 @@ public class Constants {
     public static final String SIX_HUNDRED_LEN_STRING = ONE_HUNDRED_LEN_STRING + ONE_HUNDRED_LEN_STRING + ONE_HUNDRED_LEN_STRING + ONE_HUNDRED_LEN_STRING + ONE_HUNDRED_LEN_STRING + ONE_HUNDRED_LEN_STRING;
     // maplen string is 4200 len
     public static final String STRING_LEN_4200 = SIX_HUNDRED_LEN_STRING + SIX_HUNDRED_LEN_STRING + SIX_HUNDRED_LEN_STRING + SIX_HUNDRED_LEN_STRING + SIX_HUNDRED_LEN_STRING + SIX_HUNDRED_LEN_STRING + SIX_HUNDRED_LEN_STRING;
+
+    public static final int MOPPER_CHIP_COST = 100;
+    public static final int SOLDIER_CHIP_COST = 250;
+    public static final int SPLASHER_CHIP_COST = 300;
+    public static final int TOWER_CHIP_COST = 1000;
+
 }

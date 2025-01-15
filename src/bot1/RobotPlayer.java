@@ -2,21 +2,17 @@ package bot1;
 
 import battlecode.common.*;
 import bot1.fast.*;
-import bot1.pathing.PathingTest;
+import bot1.units.*;
 
-/*
-1. mopper double penalty not implemented
-*/
 public class RobotPlayer {
-    static RobotController rc;
-    static Unit unit;
-    static int H, W;
-    static Team myTeam, oppTeam;
+    public static RobotController rc;
+    public static Unit unit;
+    public static int H, W;
+    public static Team myTeam, oppTeam;
 
     @SuppressWarnings("unused")
     public static void run(RobotController r) throws GameActionException {
         rc = r; //this should always go first
-        unit = new Unit();
 
         H = rc.getMapHeight();
         W = rc.getMapWidth();
@@ -26,16 +22,36 @@ public class RobotPlayer {
 
         FastMath.initRand(rc);
         Debug.init();
-        unit.init();
+        switch (rc.getType().getBaseType()) {
+            case MOPPER: Mopper.init(); break;
+            case SOLDIER: Soldier.init(); break;
+            case SPLASHER: Splasher.init(); break;
+            default: Tower.init();
+        }
 
         while (true) {
             try {
                 int round = rc.getRoundNum();
-                unit.initTurn();
+                switch (rc.getType().getBaseType()) {
+                    case MOPPER: Mopper.initTurn(); break;
+                    case SOLDIER: Soldier.initTurn(); break;
+                    case SPLASHER: Splasher.initTurn(); break;
+                    default: Tower.initTurn();
+                }
                 Debug.addBytecodeCheckpoint("init");
-                unit.play();
+                switch (rc.getType().getBaseType()) {
+                    case MOPPER: Mopper.play(); break;
+                    case SOLDIER: Soldier.play(); break;
+                    case SPLASHER: Splasher.play(); break;
+                    default: Tower.play();
+                }
                 Debug.addBytecodeCheckpoint("play");
-                unit.endTurn();
+                switch (rc.getType().getBaseType()) {
+                    case MOPPER: Mopper.endTurn(); break;
+                    case SOLDIER: Soldier.endTurn(); break;
+                    case SPLASHER: Splasher.endTurn(); break;
+                    default: Tower.endTurn();
+                }
                 Debug.addBytecodeCheckpoint("end");
 
                 int roundEnd = rc.getRoundNum();
