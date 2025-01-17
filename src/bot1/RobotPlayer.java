@@ -6,13 +6,14 @@ import bot1.units.*;
 
 public class RobotPlayer {
     public static RobotController rc;
-    public static Unit unit;
+    public static UnitType myType;
     public static int H, W;
     public static Team myTeam, oppTeam;
 
     @SuppressWarnings("unused")
     public static void run(RobotController r) throws GameActionException {
         rc = r; //this should always go first
+        myType = rc.getType();
 
         H = rc.getMapHeight();
         W = rc.getMapWidth();

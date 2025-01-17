@@ -1,15 +1,24 @@
 package bot1.units;
 
-import battlecode.common.GameActionException;
-import battlecode.common.GameConstants;
-import battlecode.common.MapLocation;
-import battlecode.common.RobotInfo;
+import battlecode.common.*;
 
 public class Tower extends Unit {
     public static boolean play() throws GameActionException {
         if (Unit.play())
             return true;
 
+        tryAttack();
+
+        if (rc.isActionReady() && rc.getMoney() >= UnitType.SOLDIER.moneyCost) {
+            for (Direction dir : Direction.allDirections()) {
+                if (rc.canBuildRobot(UnitType.SOLDIER, rc.getLocation().add(dir)))
+                    rc.buildRobot(UnitType.SOLDIER, rc.getLocation().add(dir));
+            }
+        }
+        return false;
+    }
+
+    public static void tryAttack() throws GameActionException {
         // find single attack target
         int aoeDamage = rc.getType().aoeAttackStrength;
         // TODO need better estimate of how many defense towers
@@ -34,6 +43,5 @@ public class Tower extends Unit {
         // AOE attack
         if (rc.canAttack(null))
             rc.attack(null);
-        return false;
     }
 }
