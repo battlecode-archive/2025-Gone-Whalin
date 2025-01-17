@@ -2,6 +2,8 @@
 gradle.properties # so that ppl can choose whether to use legacy client
 ###### BATTLECODE ######
 
+client_version.txt
+engine_version.txt
 /matches
 /client
 

@@ -1,6 +1,7 @@
 package bot1.pathing;
 
 import battlecode.common.*;
+import bot1.Cache;
 import bot1.fast.FastLocSet;
 import bot1.Debug;
 import bot1.fast.FastMath;
@@ -43,22 +44,10 @@ public class BugNav {
             return d2;
         if (d2 == null)
             return d1;
-        MapLocation l1 = rc.getLocation().add(d1);
-        MapLocation l2 = rc.getLocation().add(d2);
-        PaintType p1 = rc.senseMapInfo(l1).getPaint();
-        PaintType p2 = rc.senseMapInfo(l2).getPaint();
-        if (p1.isAlly() && !p2.isAlly())
-            return d1;
-        if (p2.isAlly() && !p1.isAlly())
-            return d2;
-        if (p1.isEnemy() && !p2.isEnemy())
-            return d2;
-        if (p2.isEnemy() && !p1.isEnemy())
-            return d1;
-        if (l1.distanceSquaredTo(target) < l2.distanceSquaredTo(target))
-            return d1;
-        if (l2.distanceSquaredTo(target) < l1.distanceSquaredTo(target))
-            return d2;
+        int cost1 = Cache.directionPaintCost[d1.ordinal()];
+        int cost2 = Cache.directionPaintCost[d2.ordinal()];
+        if (cost1 != cost2)
+            return cost1 < cost2? d1 : d2;
         return FastMath.rand256() % 2 == 0 ? d1 : d2;
     }
 

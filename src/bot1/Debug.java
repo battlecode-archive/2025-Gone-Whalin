@@ -7,7 +7,8 @@ public class Debug extends RobotPlayer {
     static final boolean VERBOSE = true;
     public static final boolean INFO = true;
     public static final boolean INDICATORS = true;
-    public static final boolean PATHING = true;
+    public static final boolean PATHING = false;
+    public static final boolean MICRO = true;
 
     public static StringBuilder bytecodeDebug;
     private static StringBuilder sb;
