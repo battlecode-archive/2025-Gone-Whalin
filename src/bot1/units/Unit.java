@@ -8,7 +8,6 @@ public class Unit extends RobotPlayer {
     // all returns mean to exit immediately
 
     public static boolean init() throws GameActionException {
-        PathFinder.init(rc);
         return false;
     }
 

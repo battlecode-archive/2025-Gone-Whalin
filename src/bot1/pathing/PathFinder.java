@@ -1,22 +1,68 @@
 package bot1.pathing;
 
-import battlecode.common.GameActionException;
-import battlecode.common.MapLocation;
-import battlecode.common.RobotController;
+import battlecode.common.*;
+import bot1.Cache;
+import bot1.Constants;
+import bot1.Debug;
+import bot1.RobotPlayer;
 
-public class PathFinder {
+/**
+ * reference
+ * https://github.com/jmerle/battlecode-2024/blob/master/src/camel_case/Navigator.java
+ */
+public class PathFinder extends RobotPlayer {
     private static MapLocation target = null;
-    private static RobotController rc;
+    private static int minDistanceToTarget = Integer.MAX_VALUE;
+    private static int roundsSinceMovingCloserToTarget;
 
-
-    public static void init(RobotController rc_) {
-        rc = rc_;
-        BugNav.init(rc_);
-    }
+    private static boolean useBFS = true;
+    private static double useBFSUnder = Double.POSITIVE_INFINITY;
 
     public static void move(MapLocation loc) throws GameActionException {
         if (!rc.isMovementReady())
             return;
+        if (rc.getLocation().equals(loc)) {
+            return;
+        }
+        if (loc != target) {
+            reset();
+        }
+        target = loc;
+
+        int distanceToTarget = rc.getLocation().distanceSquaredTo(target);
+        if (distanceToTarget < minDistanceToTarget) {
+            minDistanceToTarget = distanceToTarget;
+            roundsSinceMovingCloserToTarget = 0;
+        } else {
+            roundsSinceMovingCloserToTarget++;
+        }
+
+        // have a latch for bugnav in case of big obstacle
+        if (!useBFS && Math.sqrt(rc.getLocation().distanceSquaredTo(target)) < useBFSUnder) {
+            useBFS = true;
+        }
+        if (useBFS && roundsSinceMovingCloserToTarget > 3) {
+            useBFS = false;
+            useBFSUnder = Math.sqrt(rc.getLocation().distanceSquaredTo(target)) - 5;
+        }
+
+        if (useBFS) {
+            Debug.addIndicatorString(Debug.PATHING, "BFS");
+            Direction dir = BFS20.bestDir(loc);
+            if (dir != null && rc.canMove(dir)) {
+                rc.move(dir);
+                return;
+            }
+        }
+
         BugNav.move(loc);
+    }
+
+    private static void reset() {
+        target = null;
+        useBFS = true;
+        useBFSUnder = Double.POSITIVE_INFINITY;
+        minDistanceToTarget = Integer.MAX_VALUE;
+        roundsSinceMovingCloserToTarget = 0;
     }
 }
