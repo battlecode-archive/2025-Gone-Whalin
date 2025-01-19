@@ -3,6 +3,7 @@ package bot1;
 import battlecode.common.Direction;
 
 public class Constants {
+    // TODO turn this off before major submission
     public static boolean DEBUG_FAIL_FAST = true;
     public static boolean PATHING_TEST = false;
 
@@ -35,9 +36,5 @@ public class Constants {
     // maplen string is 4200 len
     public static final String STRING_LEN_4200 = SIX_HUNDRED_LEN_STRING + SIX_HUNDRED_LEN_STRING + SIX_HUNDRED_LEN_STRING + SIX_HUNDRED_LEN_STRING + SIX_HUNDRED_LEN_STRING + SIX_HUNDRED_LEN_STRING + SIX_HUNDRED_LEN_STRING;
 
-    public static final int MOPPER_CHIP_COST = 100;
-    public static final int SOLDIER_CHIP_COST = 250;
-    public static final int SPLASHER_CHIP_COST = 300;
-    public static final int TOWER_CHIP_COST = 1000;
-
+    public static final int MICRO_MIN_BYTECODE_REMAINING = 8000;
 }

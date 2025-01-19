@@ -194,7 +194,6 @@ public class Comms extends RobotPlayer {
         if (rc.canBroadcastMessage()) {
             rc.broadcastMessage(encoded);
         }
-
     }
 
     public static void on_tower_built(int sender_id, int loc, int type) {
@@ -209,9 +208,6 @@ public class Comms extends RobotPlayer {
 
     }
 
-    public static void on_tower_stats(int sender_id, int health, int action_cooldown, int paint) {
-
-    }
 
     public static void send_tower_stats(int sender_id, int health, int action_cooldown, int paint) {
         int encoded = (2 << 28) | (health << 15) | (action_cooldown << 23) | (paint << 18)

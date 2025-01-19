@@ -1,22 +1,18 @@
 package bot1.units;
 
-import battlecode.common.GameActionException;
-import battlecode.common.UnitType;
-import bot1.Constants;
-import bot1.MapRecorder;
-import bot1.RobotPlayer;
-import bot1.pathing.PathFinder;
-import bot1.pathing.PathingTest;
+import battlecode.common.*;
+import bot1.*;
+import bot1.pathing.*;
 
 public class Unit extends RobotPlayer {
     // all returns mean to exit immediately
 
     public static boolean init() throws GameActionException {
-        PathFinder.init(rc);
         return false;
     }
 
     public static boolean initTurn() throws GameActionException {
+        Cache.update();
         return false;
     }
 
@@ -27,12 +23,42 @@ public class Unit extends RobotPlayer {
         }
         return false;
     }
+
     public static boolean endTurn() throws GameActionException {
         MapRecorder.recordSym(1000);
         return false;
     }
 
     public static int getNumDefenseTower() {
-        return rc.getType().getBaseType() == UnitType.LEVEL_ONE_DEFENSE_TOWER? 1 : 0;
+        // TODO, unimportant
+        return rc.getType().getBaseType() == UnitType.LEVEL_ONE_DEFENSE_TOWER ? 1 : 0;
+    }
+
+    public static int getEnemyNumDefenseTower() {
+        // TODO
+        return 0;
+    }
+
+    public static boolean canMoveAgain(int paintUsage) {
+        // https://github.com/battlecode/battlecode25/blob/master/engine/src/main/battlecode/world/InternalRobot.java#L277
+        int paintAmount = rc.getPaint() - paintUsage;
+        int paintPercentage = (int) Math.round(paintAmount * 100.0 / myType.paintCapacity);
+        if (paintPercentage >= GameConstants.INCREASED_COOLDOWN_THRESHOLD)
+            return true;
+        int movementCooldown = rc.getMovementCooldownTurns() + (int) Math.round(GameConstants.MOVEMENT_COOLDOWN
+                * (GameConstants.INCREASED_COOLDOWN_INTERCEPT + GameConstants.INCREASED_COOLDOWN_SLOPE * paintPercentage) / 100.0);
+        return movementCooldown < GameConstants.COOLDOWN_LIMIT;
+    }
+
+    public static boolean canAttackAgain(int paintUsage) {
+        Debug.betterAssert(myType == UnitType.SOLDIER, "soldier only");
+        // https://github.com/battlecode/battlecode25/blob/master/engine/src/main/battlecode/world/InternalRobot.java#L277
+        int paintAmount = rc.getPaint() - paintUsage;
+        int paintPercentage = (int) Math.round(paintAmount * 100.0 / myType.paintCapacity);
+        if (paintPercentage >= GameConstants.INCREASED_COOLDOWN_THRESHOLD)
+            return true;
+        int actionCooldown = rc.getActionCooldownTurns() + (int) Math.round(10
+                * (GameConstants.INCREASED_COOLDOWN_INTERCEPT + GameConstants.INCREASED_COOLDOWN_SLOPE * paintPercentage) / 100.0);
+        return actionCooldown < GameConstants.COOLDOWN_LIMIT;
     }
 }

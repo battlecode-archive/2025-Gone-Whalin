@@ -134,6 +134,7 @@ def gen():
     }}
 """
         index += 1
+
 #         for attribute in SCHEMA[datatype]['bits']:
 #             if attribute == 'all': # unused since it may be too big
 #                 attribute_bits = datatype_bits
@@ -272,3 +273,4 @@ if __name__ == '__main__':
                     f.write(gen_constants())
                 else:
                     f.write(line)
+

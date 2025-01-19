@@ -55,6 +55,15 @@ public class MapRecorder extends RobotPlayer {
         }
     }
 
+    public static boolean getPassible(MapLocation loc) {
+        int val = vals[Util.loc2int(loc)];
+        switch (val) {
+            case 0: return true;
+            case SEEN_BIT: return true;
+            default: return false;
+        }
+    }
+
     public static MapLocation getSymmetricLoc(MapLocation loc, int sym) {
         switch (sym) {
             case 0b000: case 0b001: case 0b010: case 0b011: // rotational

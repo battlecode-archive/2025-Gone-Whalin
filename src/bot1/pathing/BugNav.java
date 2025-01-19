@@ -1,24 +1,24 @@
 package bot1.pathing;
 
 import battlecode.common.*;
-import bot1.fast.FastLocSet;
-import bot1.Debug;
-import bot1.fast.FastMath;
+import bot1.*;
+import bot1.fast.*;
 
-public class BugNav {
+import farmer.fast.FastLocIntMap;
+
+public class BugNav extends RobotPlayer {
+    static final int MAX_DEPTH = 20;
+    static final int BYTECODE_CUTOFF = 6000;
+
     private static DirectionStack dirStack = new DirectionStack();
     private static MapLocation prevTarget = null; // previous target
     private static FastLocSet visistedLocs = new FastLocSet();
+    private static FastLocIntMap loc2turn = new FastLocIntMap();
     private static int stuckCnt = 0;
     private static int currentTurnDir = 0;
     private static int stackDepthCutoff = 8;
     private static int lastMoveRound = -1;
-    private static RobotController rc;
     private static MapLocation target;
-
-    public static void init(RobotController rc_) {
-        rc = rc_;
-    }
 
     public static void move(MapLocation target_) throws GameActionException {
         target = target_;
@@ -43,22 +43,10 @@ public class BugNav {
             return d2;
         if (d2 == null)
             return d1;
-        MapLocation l1 = rc.getLocation().add(d1);
-        MapLocation l2 = rc.getLocation().add(d2);
-        PaintType p1 = rc.senseMapInfo(l1).getPaint();
-        PaintType p2 = rc.senseMapInfo(l2).getPaint();
-        if (p1.isAlly() && !p2.isAlly())
-            return d1;
-        if (p2.isAlly() && !p1.isAlly())
-            return d2;
-        if (p1.isEnemy() && !p2.isEnemy())
-            return d2;
-        if (p2.isEnemy() && !p1.isEnemy())
-            return d1;
-        if (l1.distanceSquaredTo(target) < l2.distanceSquaredTo(target))
-            return d1;
-        if (l2.distanceSquaredTo(target) < l1.distanceSquaredTo(target))
-            return d2;
+        int cost1 = Cache.directionPaintCost[d1.ordinal()];
+        int cost2 = Cache.directionPaintCost[d2.ordinal()];
+        if (cost1 != cost2)
+            return cost1 < cost2? d1 : d2;
         return FastMath.rand256() % 2 == 0 ? d1 : d2;
     }
 
@@ -68,25 +56,33 @@ public class BugNav {
             bestDir = dir;
         Direction dirL = dir.rotateLeft();
         Direction dirR = dir.rotateRight();
-        if (canMove(dirL))
+        // do not simple path to somewhere we have been before, which will get us stuck
+        if (canMove(dirL) && !visistedLocs.contains(rc.adjacentLocation(dirL)))
             bestDir = cmpDir(bestDir, dirL);
-        if (canMove(dirR))
+        if (canMove(dirR) && !visistedLocs.contains(rc.adjacentLocation(dirR)))
             bestDir = cmpDir(bestDir, dirR);
         return bestDir;
     }
 
     private static Direction getMoveDir() throws GameActionException {
-        if (rc.getRoundNum() == lastMoveRound) {
-            return null;
-        } else {
-            lastMoveRound = rc.getRoundNum();
+        Direction dir = _getMoveDir();
+        if (dirStack.size > 0) {
+            Debug.setIndicatorDot(Debug.PATHING, rc.adjacentLocation(dirStack.top()), 255, 0, 0);
         }
+        if (stuckCnt > 30) {
+            Debug.failFast("pathing stuck");
+        }
+        return dir;
+    }
 
-        // different target? ==> previous data does not help!
-        if (prevTarget == null || target.distanceSquaredTo(prevTarget) > 2) {
+    private static Direction _getMoveDir() throws GameActionException {
+        lastMoveRound = rc.getRoundNum();
+
+        // different target or another call after a while? ==> previous data does not help!
+        if (prevTarget == null || target.distanceSquaredTo(prevTarget) > 2 || rc.getRoundNum() - lastMoveRound > 5) {
             resetPathfinding();
         }
-        Debug.addIndicatorString(Debug.INFO, String.format("move%sst%dcnt%d", target, stuckCnt, dirStack.size));
+        Debug.addIndicatorString(Debug.INFO, String.format("Bug%scnt%dst%d", target, dirStack.size, stuckCnt));
         prevTarget = target;
         if (visistedLocs.contains(rc.getLocation())) {
             stuckCnt++;
@@ -94,6 +90,11 @@ public class BugNav {
             stuckCnt = 0;
             visistedLocs.add(rc.getLocation());
         }
+
+        if (stuckCnt > 20) {
+            System.out.println("Stuck count: " + stuckCnt);
+        }
+
         if (dirStack.size == 0) {
             Direction dir = rc.getLocation().directionTo(target);
             Direction simpleMove = getSimpleMove(dir);
@@ -121,6 +122,12 @@ public class BugNav {
             // x
             // suppose you are at o, x is wall, and d is another duck, you are pathing left and bugging up rn
             // and the duck moves away, you wanna take its spot
+            //  d
+            //wow
+            //wwwwww
+            //   t
+            // in this case the duck will be stuck between d and o when pathing to t,
+            // so we have stuckCnt disable simple move
             if (dirStack.size > 1 && canMove(dirStack.top(2))) {
                 dirStack.pop(2);
             } else if (dirStack.size == 1 && canMove(turn(dirStack.top(), 1 - currentTurnDir))) {
@@ -177,9 +184,127 @@ public class BugNav {
         return null;
     }
 
+    static int simulate(int turnDir, Direction dir) throws GameActionException {
+        int originalTurnDir = turnDir;
+        MapLocation now = rc.getLocation();
+        DirectionStack dirStack = new DirectionStack();
+        while (!canPass(now, dir) && dirStack.size < 8) {
+            dirStack.push(dir);
+            dir = turn(dir, turnDir);
+        }
+        now = now.add(dir);
+        int ans = 1;
+
+        while (!now.isAdjacentTo(target)) {
+            if (ans > MAX_DEPTH || Clock.getBytecodesLeft() < BYTECODE_CUTOFF) {
+                break;
+            }
+            Debug.setIndicatorDot(Debug.PATHING, now, 0, originalTurnDir == 0? 255 : 0, originalTurnDir == 0? 0 : 255);
+            Direction moveDir = now.directionTo(target);
+            if (dirStack.size == 0) {
+                if (!canPass(now, moveDir)) {
+                    Direction dirL = moveDir.rotateLeft();
+                    MapLocation locL = now.add(dirL);
+                    Direction dirR = moveDir.rotateRight();
+                    MapLocation locR = now.add(dirR);
+                    if (target.distanceSquaredTo(locL) <= target.distanceSquaredTo(locR)) {
+                        if (canPass(now, dirL)) {
+                            moveDir = dirL;
+                        }  else {
+                            while (!canPass(now, moveDir) && dirStack.size < 8) {
+                                dirStack.push(moveDir);
+                                moveDir = turn(moveDir, 0);
+                            }
+                            turnDir = 0;
+                        }
+                    } else {
+                        if (canPass(now, dirR)) {
+                            moveDir = dirR;
+                        }  else {
+                            while (!canPass(now, moveDir) && dirStack.size < 8) {
+                                dirStack.push(moveDir);
+                                moveDir = turn(moveDir, 1);
+                            }
+                            turnDir = 1;
+                        }
+                    }
+                }
+            } else {
+                if (dirStack.size > 1 && canPass(now, dirStack.top(2))) {
+                    dirStack.pop(2);
+                } else if (dirStack.size == 1 && canPass(now, turn(dirStack.top(), 1 - turnDir))) {
+                    moveDir = turn(dirStack.top(), 1 - turnDir);
+                    dirStack.pop();
+                }
+                while (dirStack.size > 0 && canPass(now, dirStack.top())) {
+                    dirStack.pop();
+                }
+
+                if (dirStack.size == 0) {
+                    if (!canPass(now, moveDir)) {
+                        Direction dirL = moveDir.rotateLeft();
+                        MapLocation locL = now.add(dirL);
+                        Direction dirR = moveDir.rotateRight();
+                        MapLocation locR = now.add(dirR);
+                        if (target.distanceSquaredTo(locL) <= target.distanceSquaredTo(locR)) {
+                            if (canPass(now, dirL)) {
+                                moveDir = dirL;
+                            } else if (canPass(now, dirR)) {
+                                moveDir = dirR;
+                            }
+                        } else {
+                            if (canPass(now, dirR)) {
+                                moveDir = dirR;
+                            }  else if (canPass(now, dirL)) {
+                                moveDir = dirL;
+                            }
+                        }
+                    }
+                    if (!canPass(now, moveDir)) {
+                        dirStack.push(moveDir);
+                    }
+                }
+                while (dirStack.size > 0 && !canPass(now, turn(dirStack.top(), turnDir))) {
+                    if (!rc.onTheMap(now.add(dirStack.top()))) {
+                        return -1;
+                    }
+                    dirStack.push(turn(dirStack.top(), turnDir));
+                    if (dirStack.size > 8) {
+                        return -1;
+                    }
+                }
+                moveDir = dirStack.size == 0 ? dirStack.dirs[0] : turn(dirStack.top(), turnDir);
+            }
+            now = now.add(moveDir);
+            ans++;
+        }
+        return ans + Util.distance(now, target);
+    }
+
     static int getTurnDir(Direction dir) throws GameActionException {
         // TODO find better turn direction
-        return 0;
+//        // never turn to the same direction twice in a row at the same location for same target
+        int pastTurn = loc2turn.getVal(rc.getLocation());
+        if (pastTurn != -1) {
+            loc2turn.remove(rc.getLocation());
+            loc2turn.add(rc.getLocation(), pastTurn ^ 1);
+            Debug.addIndicatorString(Debug.PATHING, String.format("turn%d->%d", pastTurn, pastTurn^1));
+            return pastTurn ^ 1;
+        }
+        int ansL = simulate(0, dir);
+        int ansR = simulate(1, dir);
+        int turnDir;
+        Debug.addIndicatorString(Debug.PATHING, String.format("t%d|%d", ansL, ansR));
+        if (ansL == ansR)
+            turnDir = currentTurnDir;
+        else if ((ansL <= ansR && ansL != -1) || ansR == -1)
+            turnDir = 0;
+        else
+            turnDir = 1;
+        loc2turn.add(rc.getLocation(), turnDir);
+        if (turnDir != currentTurnDir)
+            dirStack.clear();
+        return turnDir;
     }
 
     // clear some of the previous data
@@ -188,6 +313,7 @@ public class BugNav {
         dirStack.clear();
         stuckCnt = 0;
         visistedLocs.clear();
+        loc2turn.clear();
     }
 
     private static boolean canMove(Direction dir) throws GameActionException {
@@ -202,6 +328,15 @@ public class BugNav {
                 return FastMath.rand256() / 256.0 < 0.2;
         }
         return false;
+    }
+
+    private static boolean canPass(MapLocation loc, Direction dir) throws GameActionException {
+        MapLocation newLoc = loc.add(dir);
+        if (!rc.onTheMap(newLoc))
+            return false;
+        if (rc.canSenseLocation(newLoc))
+            return rc.sensePassability(newLoc);
+        return MapRecorder.getPassible(newLoc);
     }
 }
 
@@ -237,5 +372,12 @@ class DirectionStack {
 
     final void pop(int n) {
         size -= n;
+    }
+
+    DirectionStack copy() {
+        DirectionStack rv = new DirectionStack();
+        rv.size = size;
+        rv.dirs = dirs.clone();
+        return rv;
     }
 }
