@@ -55,9 +55,49 @@ def gen():
     out = """"""""
     # parse_message function
     out += f"""
-    public static void parse_message(int[] messages) {{
-    }}"""
+    public static void parse_message(Message[] messages) {{
+        for (Message message : messages) {{
+            message_bytes = message.getBytes();
+    """
     bits_so_far = 0
+
+    # TODO: for each datatype, parse the message and call the responding function
+    index = 0
+    for datatype in SCHEMA:
+        if datatype == 'message_type':
+            continue
+
+
+        if index == 0:
+            out += f"""
+        if (message_bytes >>> 28) & 0xF == 0:
+"""
+        else:
+            out += f"""
+        else if (message_bytes >>> 28) & 0xF == {index}:
+"""
+
+        # parse fields as int variables
+        bits_so_far = 4 # message_type size
+        for var_name, size in SCHEMA[datatype]['bits'].items():
+            bits_so_far += size
+            out += f"""
+            int {var_name} = (message_bytes >>> {32 - bits_so_far}) & {2**size - 1};
+"""
+
+        # Call the action function
+        out += f"""
+            on_{datatype}(message.getSenderID(), {', '.join(f'{var_name}' for var_name in SCHEMA[datatype]['bits'].keys())});
+        """
+        index += 1
+
+
+    # Add back closing parentheses
+    out += f"""}}
+}}
+"""
+
+    index = 0
     for datatype in SCHEMA:
         if datatype == 'message_type':
             continue
@@ -70,6 +110,31 @@ def gen():
 
     }}
 """
+        # Add send function
+        out += f"""
+    public static void send_{datatype}(int sender_id, {parameters}) {{"""
+        # Make parameters into one integer and broadcast
+        message_bytes = f"""
+        int encoded = ({index} << 28)"""
+
+        for var_name, size in SCHEMA[datatype]['bits'].items():
+            current_bit_pos = 28 - size
+            message_bytes += f""" | ({var_name} << {current_bit_pos})"""
+
+        out += message_bytes
+
+        out += f"""
+        if (rc.canBroadcastMessage()) {{
+            rc.broadcastMessage(encoded);
+        }}
+"""
+
+        # Add closing parentheses
+        out += f"""
+    }}
+"""
+        index += 1
+
 #         for attribute in SCHEMA[datatype]['bits']:
 #             if attribute == 'all': # unused since it may be too big
 #                 attribute_bits = datatype_bits
@@ -208,3 +273,4 @@ if __name__ == '__main__':
                     f.write(gen_constants())
                 else:
                     f.write(line)
+

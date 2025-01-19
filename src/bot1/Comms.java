@@ -149,21 +149,83 @@ public class Comms extends RobotPlayer {
     }
 
 
-    public static void parse_message(int[] messages) {
-    }
+    public static void parse_message(Message[] messages) {
+        for (Message message : messages) {
+            message_bytes = message.getBytes();
+    
+        if (message_bytes >>> 28) & 0xF == 0:
+
+            int sym = (message_bytes >>> 25) & 7;
+
+            on_sym(message.getSenderID(), sym);
+        
+        else if (message_bytes >>> 28) & 0xF == 1:
+
+            int loc = (message_bytes >>> 16) & 4095;
+
+            int type = (message_bytes >>> 13) & 7;
+
+            on_tower_built(message.getSenderID(), loc, type);
+        
+        else if (message_bytes >>> 28) & 0xF == 2:
+
+            int health = (message_bytes >>> 15) & 8191;
+
+            int action_cooldown = (message_bytes >>> 10) & 31;
+
+            int paint = (message_bytes >>> 0) & 1023;
+
+            on_tower_stats(message.getSenderID(), health, action_cooldown, paint);
+        
+        else if (message_bytes >>> 28) & 0xF == 3:
+
+            int loc = (message_bytes >>> 16) & 4095;
+
+            on_enemy_spotted(message.getSenderID(), loc);
+        }
+}
+
     public static void on_sym(int sender_id, int sym) {
 
+    }
+
+    public static void send_sym(int sender_id, int sym) {
+        int encoded = (0 << 28) | (sym << 25)
+        if (rc.canBroadcastMessage()) {
+            rc.broadcastMessage(encoded);
+        }
     }
 
     public static void on_tower_built(int sender_id, int loc, int type) {
 
     }
 
-    public static void on_tower_stats(int sender_id, int health, int action_cooldown, int paint) {
+    public static void send_tower_built(int sender_id, int loc, int type) {
+        int encoded = (1 << 28) | (loc << 16) | (type << 25)
+        if (rc.canBroadcastMessage()) {
+            rc.broadcastMessage(encoded);
+        }
+
+    }
+
+
+    public static void send_tower_stats(int sender_id, int health, int action_cooldown, int paint) {
+        int encoded = (2 << 28) | (health << 15) | (action_cooldown << 23) | (paint << 18)
+        if (rc.canBroadcastMessage()) {
+            rc.broadcastMessage(encoded);
+        }
 
     }
 
     public static void on_enemy_spotted(int sender_id, int loc) {
+
+    }
+
+    public static void send_enemy_spotted(int sender_id, int loc) {
+        int encoded = (3 << 28) | (loc << 16)
+        if (rc.canBroadcastMessage()) {
+            rc.broadcastMessage(encoded);
+        }
 
     }
 
