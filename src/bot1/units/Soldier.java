@@ -34,6 +34,7 @@ public class Soldier extends Attacker {
     }
 
     private static MicroDirection getBestMicro() throws GameActionException {
+        shouldStepAttack = true;
         MicroDirection[] micros = new MicroDirection[9];
         for (int i = 9; --i >= 0;)
             micros[i] = new MicroDirection(Constants.ALL_DIRECTIONS[i]);
@@ -55,6 +56,10 @@ public class Soldier extends Attacker {
         for (int i = allies.length;
              --i >= 0 && Clock.getBytecodesLeft() >= Constants.MICRO_MIN_BYTECODE_REMAINING;) {
             RobotInfo ally = allies[i];
+            if (ally.type == UnitType.SOLDIER) {
+                // when there are multiple soldier, synchronize their step attacks
+                shouldStepAttack = rc.getRoundNum() % 2 == 0;
+            }
             micros[0].updateAlly(ally);
             micros[1].updateAlly(ally);
             micros[2].updateAlly(ally);
@@ -104,7 +109,7 @@ public class Soldier extends Attacker {
             this.dir = dir;
             this.loc = rc.getLocation().add(dir);
             paintCost = Cache.directionPaintCost[dir.ordinal()];
-            canMoveAttackAgain = canAttackAgain(paintCost) && canMoveAgain(paintCost)? 1 : 0;
+            canMoveAttackAgain = shouldStepAttack && canAttackAgain(paintCost) && canMoveAgain(paintCost)? 1 : 0;
             if (dir == Direction.CENTER || rc.canMove(dir)) {
                 canMove = 1;
             }
@@ -130,7 +135,13 @@ public class Soldier extends Attacker {
 
         void updateAlly(RobotInfo ally) throws GameActionException {
             if (canMove == 0) return;
-            int dis = loc.distanceSquaredTo(ally.location);
+            switch (ally.type.getBaseType()) {
+                case MOPPER: break;
+                case SOLDIER: break;
+                case SPLASHER: break;
+                default:
+                    break;
+            }
         }
 
         boolean isBetterThan(MicroDirection other) {

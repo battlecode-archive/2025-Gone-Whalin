@@ -11,12 +11,12 @@ import bot1.RobotPlayer;
  * https://github.com/jmerle/battlecode-2024/blob/master/src/camel_case/Navigator.java
  */
 public class PathFinder extends RobotPlayer {
-    private static MapLocation target = null;
+    private static MapLocation target = new MapLocation(-5, -5);
     private static int minDistanceToTarget = Integer.MAX_VALUE;
     private static int roundsSinceMovingCloserToTarget;
 
     private static boolean useBFS = true;
-    private static double useBFSUnder = Double.POSITIVE_INFINITY;
+    private static int useBFSUnder = Integer.MAX_VALUE;
 
     public static void move(MapLocation loc) throws GameActionException {
         if (!rc.isMovementReady())
@@ -24,7 +24,7 @@ public class PathFinder extends RobotPlayer {
         if (rc.getLocation().equals(loc)) {
             return;
         }
-        if (loc != target) {
+        if (!loc.isWithinDistanceSquared(target, 2)) {
             reset();
         }
         target = loc;
@@ -38,12 +38,12 @@ public class PathFinder extends RobotPlayer {
         }
 
         // have a latch for bugnav in case of big obstacle
-        if (!useBFS && Math.sqrt(rc.getLocation().distanceSquaredTo(target)) < useBFSUnder) {
+        if (!useBFS && distanceToTarget < useBFSUnder && roundsSinceMovingCloserToTarget == 0) {
             useBFS = true;
         }
         if (useBFS && roundsSinceMovingCloserToTarget > 3) {
             useBFS = false;
-            useBFSUnder = Math.sqrt(rc.getLocation().distanceSquaredTo(target)) - 5;
+            useBFSUnder = (int)Math.pow(Math.sqrt(distanceToTarget) - 5, 2.0);
         }
 
         if (useBFS) {
@@ -59,9 +59,10 @@ public class PathFinder extends RobotPlayer {
     }
 
     private static void reset() {
+        Debug.addIndicatorString("reset");
         target = null;
         useBFS = true;
-        useBFSUnder = Double.POSITIVE_INFINITY;
+        useBFSUnder = Integer.MAX_VALUE;
         minDistanceToTarget = Integer.MAX_VALUE;
         roundsSinceMovingCloserToTarget = 0;
     }

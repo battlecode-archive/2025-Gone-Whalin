@@ -69,7 +69,7 @@ public class BugNav extends RobotPlayer {
         if (dirStack.size > 0) {
             Debug.setIndicatorDot(Debug.PATHING, rc.adjacentLocation(dirStack.top()), 255, 0, 0);
         }
-        if (stuckCnt > 30) {
+        if (stuckCnt > 100) {
             Debug.failFast("pathing stuck");
         }
         return dir;
