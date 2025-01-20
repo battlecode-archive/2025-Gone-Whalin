@@ -3,6 +3,7 @@
 apply plugin: 'java'
 apply plugin: 'scala'
 
+
 // Compatibility version: Java 21
 java {
     sourceCompatibility = JavaVersion.VERSION_21
@@ -275,6 +276,7 @@ task run(type: JavaExec) {
   dependsOn build
 
   mainClass = 'battlecode.server.Main'
+//  mainClass = 'bot1.CommsTest'
   classpath = sourceSets.main.runtimeClasspath
   args = ['-c=-']
   jvmArgs = [
