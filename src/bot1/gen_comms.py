@@ -55,9 +55,9 @@ def gen():
     out = """"""""
     # parse_message function
     out += f"""
-    public static void parse_message(Message[] messages) {{
+    public static void parse_messages(Message[] messages) {{
         for (Message message : messages) {{
-            message_bytes = message.getBytes();
+            int message_bytes = message.getBytes();
     """
     bits_so_far = 0
 
@@ -70,11 +70,11 @@ def gen():
 
         if index == 0:
             out += f"""
-        if (message_bytes >>> 28) & 0xF == 0:
+            if (((message_bytes >>> 28) & 0xF) == 0) {{
 """
         else:
             out += f"""
-        else if (message_bytes >>> 28) & 0xF == {index}:
+            else if (((message_bytes >>> 28) & 0xF) == {index}) {{
 """
 
         # parse fields as int variables
@@ -82,19 +82,25 @@ def gen():
         for var_name, size in SCHEMA[datatype]['bits'].items():
             bits_so_far += size
             out += f"""
-            int {var_name} = (message_bytes >>> {32 - bits_so_far}) & {2**size - 1};
+                int {var_name} = (message_bytes >>> {32 - bits_so_far}) & {2**size - 1};
 """
 
         # Call the action function
         out += f"""
-            on_{datatype}(message.getSenderID(), {', '.join(f'{var_name}' for var_name in SCHEMA[datatype]['bits'].keys())});
+                on_{datatype}(message.getSenderID(), {', '.join(f'{var_name}' for var_name in SCHEMA[datatype]['bits'].keys())});
         """
+
+        # Add closing parentheses
+        out += f"""
+            }}
+"""
         index += 1
 
 
     # Add back closing parentheses
-    out += f"""}}
-}}
+    out += f"""
+        }}
+    }}
 """
 
     index = 0
@@ -112,16 +118,18 @@ def gen():
 """
         # Add send function
         out += f"""
-    public static void send_{datatype}(int sender_id, {parameters}) {{"""
+    public static void send_{datatype}(int sender_id, {parameters}) throws GameActionException {{"""
         # Make parameters into one integer and broadcast
         message_bytes = f"""
         int encoded = ({index} << 28)"""
 
+        current_bit_pos = 28
         for var_name, size in SCHEMA[datatype]['bits'].items():
-            current_bit_pos = 28 - size
+            current_bit_pos -= size
             message_bytes += f""" | ({var_name} << {current_bit_pos})"""
 
         out += message_bytes
+        out += ";"
 
         out += f"""
         if (rc.canBroadcastMessage()) {{
