@@ -40,7 +40,48 @@ SCHEMA = {
         "bits": {
             'loc': 12,
         }
+    },
+
+    # Mainly robot <-> tower message types
+    "location_update": {
+        "slots": 1,
+        "bits": {
+            'loc': 12,
+        }
+    },
+    "robot_stats": {
+        "bits": {
+            "health": 8,
+            "paint": 9,
+            "action_cooldown": 6,
+        }
+    },
+    "enemy_tower_spotted": {
+        "bits": {
+            "loc": 12,
+            "type": 3,
+        }
+    },
+    "enemy_types_spotted": {
+        "bits": {
+            "soldier": 4,
+            "splasher": 4,
+            "mopper": 4,
+        }
+    },
+    "enemy_paint_spotted": {
+        "bits": {
+            "loc": 12, # location of any tile right now
+            "num_tiles": 5,
+        }
+    },
+    "wall_spotted": {
+        "bits": {
+            "loc": 12, # location of any tile right now
+            "num_tiles": 5,
+        }
     }
+
 
 }
 
@@ -82,8 +123,7 @@ def gen():
         for var_name, size in SCHEMA[datatype]['bits'].items():
             bits_so_far += size
             out += f"""
-                int {var_name} = (message_bytes >>> {32 - bits_so_far}) & {2**size - 1};
-"""
+                int {var_name} = (message_bytes >>> {32 - bits_so_far}) & {2**size - 1};"""
 
         # Call the action function
         out += f"""
@@ -91,9 +131,7 @@ def gen():
         """
 
         # Add closing parentheses
-        out += f"""
-            }}
-"""
+        out += f"""    }}"""
         index += 1
 
 
@@ -118,7 +156,7 @@ def gen():
 """
         # Add send function
         out += f"""
-    public static void send_{datatype}(int sender_id, {parameters}) throws GameActionException {{"""
+    public static void send_{datatype}(MapLocation send_loc, int sender_id, {parameters}) throws GameActionException {{"""
         # Make parameters into one integer and broadcast
         message_bytes = f"""
         int encoded = ({index} << 28)"""
@@ -132,8 +170,14 @@ def gen():
         out += ";"
 
         out += f"""
-        if (rc.canBroadcastMessage()) {{
-            rc.broadcastMessage(encoded);
+        if (send_loc == null) {{
+            if (rc.canBroadcastMessage()) {{
+                rc.broadcastMessage(encoded);
+            }}
+        }} else {{
+            if (rc.canSendMessage(send_loc)) {{
+                rc.sendMessage(send_loc, encoded);
+            }}
         }}
 """
 
