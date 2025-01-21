@@ -3,6 +3,7 @@ package rushbot;
 import battlecode.common.Direction;
 
 public class Constants {
+    // TODO turn this off before major submission
     public static boolean DEBUG_FAIL_FAST = true;
     public static boolean PATHING_TEST = false;
 
@@ -34,4 +35,6 @@ public class Constants {
     public static final String SIX_HUNDRED_LEN_STRING = ONE_HUNDRED_LEN_STRING + ONE_HUNDRED_LEN_STRING + ONE_HUNDRED_LEN_STRING + ONE_HUNDRED_LEN_STRING + ONE_HUNDRED_LEN_STRING + ONE_HUNDRED_LEN_STRING;
     // maplen string is 4200 len
     public static final String STRING_LEN_4200 = SIX_HUNDRED_LEN_STRING + SIX_HUNDRED_LEN_STRING + SIX_HUNDRED_LEN_STRING + SIX_HUNDRED_LEN_STRING + SIX_HUNDRED_LEN_STRING + SIX_HUNDRED_LEN_STRING + SIX_HUNDRED_LEN_STRING;
+
+    public static final int MICRO_MIN_BYTECODE_REMAINING = 8000;
 }

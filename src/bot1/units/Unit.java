@@ -61,4 +61,23 @@ public class Unit extends RobotPlayer {
                 * (GameConstants.INCREASED_COOLDOWN_INTERCEPT + GameConstants.INCREASED_COOLDOWN_SLOPE * paintPercentage) / 100.0);
         return actionCooldown < GameConstants.COOLDOWN_LIMIT;
     }
+
+    public static double getEffectivePaintCost(int damage) {
+        return getEffectivePaintCost(rc.getType().moneyCost, rc.getPaint(), damage);
+    }
+
+    public static double getEffectivePaintCost(RobotInfo enemy, int damage) {
+        return getEffectivePaintCost(enemy.type.moneyCost, enemy.paintAmount, damage);
+    }
+
+    public static double getEffectivePaintCost(int moneyCost, int paintAmount, int damage) {
+        if (damage == 0)
+            return 0;
+        if (damage < 0)
+            Debug.failFast("negative damage??");
+        // make the paint/money factor 4 to balance out a bit
+        double targetValuePaint = moneyCost / 4.0 + paintAmount;
+        int round2kill = Math.ceilDiv(paintAmount, damage);
+        return targetValuePaint / round2kill;
+    }
 }

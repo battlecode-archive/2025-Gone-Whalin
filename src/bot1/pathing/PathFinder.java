@@ -24,7 +24,7 @@ public class PathFinder extends RobotPlayer {
         if (rc.getLocation().equals(loc)) {
             return;
         }
-        if (!loc.isWithinDistanceSquared(target, 2)) {
+        if (!loc.equals(target)) {
             reset();
         }
         target = loc;

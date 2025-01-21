@@ -10,7 +10,7 @@ public class Util extends RobotPlayer {
         return o.toString();
     }
 
-    static int distance(MapLocation A, MapLocation B) {
+    public static int distance(MapLocation A, MapLocation B) {
         return Math.max(Math.abs(A.x - B.x), Math.abs(A.y - B.y));
     }
 

@@ -4,8 +4,6 @@ import battlecode.common.*;
 import bot1.*;
 import bot1.fast.*;
 
-import farmer.fast.FastLocIntMap;
-
 public class BugNav extends RobotPlayer {
     static final int MAX_DEPTH = 20;
     static final int BYTECODE_CUTOFF = 6000;

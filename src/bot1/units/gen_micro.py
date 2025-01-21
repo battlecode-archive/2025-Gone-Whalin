@@ -9,9 +9,9 @@ rotation_matrix = np.array([[0, 1], [-1,  0]])
 INDENT = "    "
 def indent(cnt):
     return INDENT * cnt
-print("switch (enemy_dx): {")
+print("switch (enemy_dx) {")
 for enemy_x in range(-3, 3):
-    print(f"case {enemy_x}: {{\n{indent(1)}switch (enemy_dy): {{")
+    print(f"case {enemy_x}:\n{indent(1)}switch (enemy_dy) {{")
     for enemy_y in range(-3, 3):
         if abs(enemy_x) == 3 and abs(enemy_y) == 3:
             continue
@@ -29,6 +29,7 @@ for enemy_x in range(-3, 3):
         print(output)
     print(f"{indent(1)}default: break;")
     print(f"{indent(1)}}}")
+    print(f"{indent(1)}break;")
 print(f"default: break;")
 print("}")
 

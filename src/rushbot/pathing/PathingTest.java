@@ -14,9 +14,9 @@ public class PathingTest {
 
     public static void run(RobotController rc) throws GameActionException {
         if (rc.getType() == UnitType.LEVEL_ONE_PAINT_TOWER) {
-            if (unitSpawned < 3) {
+            if (unitSpawned < 4) {
                 Direction dir = Constants.MOVEABLE_DIRECTIONS[rc.getRoundNum() % 8];
-                UnitType robotToMake = UnitType.SPLASHER;
+                UnitType robotToMake = UnitType.SOLDIER;
                 if (rc.canBuildRobot(robotToMake, rc.getLocation().add(dir))) {
                     rc.buildRobot(robotToMake, rc.getLocation().add(dir));
                     unitSpawned++;
@@ -30,6 +30,13 @@ public class PathingTest {
                         homeLoc = robot.getLocation();
                 }
             }
+
+            if (rc.senseMapInfo(rc.getLocation()).getPaint() == PaintType.EMPTY) {
+                if (rc.getPaint() > 100 && rc.canAttack(rc.getLocation())) {
+                    rc.attack(rc.getLocation());
+                }
+            }
+
             if (rc.getPaint() < 100) {
                 isReturnHome = true;
                 target = homeLoc;
@@ -46,7 +53,13 @@ public class PathingTest {
             if (isReturnHome && rc.getPaint() == rc.getType().paintCapacity)
                 isReturnHome = false;
 
-            if ((target == null || rc.getLocation().isWithinDistanceSquared(target, 2))
+            if (isReturnHome && rc.getLocation().isAdjacentTo(homeLoc)) {
+                // don't move around home for failfast purpose...
+                return;
+            }
+
+            if ((target == null || rc.getLocation().isAdjacentTo(target) ||
+                    (rc.canSenseLocation(target) && !rc.sensePassability(target)))
                     && !isReturnHome) {
                 target = new MapLocation(FastMath.rand256() % rc.getMapWidth(), FastMath.rand256() % rc.getMapHeight());
                 targetSinceRound = rc.getRoundNum();

@@ -1,6 +1,8 @@
 package bot1.units;
 
 import battlecode.common.*;
+import bot1.Cache;
+import bot1.MapRecorder;
 
 public class Tower extends Unit {
     public static boolean play() throws GameActionException {
@@ -9,13 +11,32 @@ public class Tower extends Unit {
 
         tryAttack();
 
-        if (rc.isActionReady() && rc.getMoney() >= UnitType.SOLDIER.moneyCost) {
-            for (Direction dir : Direction.allDirections()) {
-                if (rc.canBuildRobot(UnitType.SOLDIER, rc.getLocation().add(dir)))
-                    rc.buildRobot(UnitType.SOLDIER, rc.getLocation().add(dir));
-            }
+        if (Cache.nearbyEnemies.length > 0 && Cache.nearbyFriends.length == 0) {
+            tryBuildToward(UnitType.MOPPER, Cache.nearbyEnemies[0].location);
+        }
+        if (rc.isActionReady() && rc.getMoney() >= UnitType.SOLDIER.moneyCost + 1000) {
+            tryBuildToward(UnitType.SOLDIER, MapRecorder.getSymmetricLoc(rc.getLocation()));
         }
         return false;
+    }
+
+    public static void tryBuildToward(UnitType unitType, MapLocation target) throws GameActionException {
+        // do not check money
+        MapInfo infos[] = rc.senseNearbyMapInfos(GameConstants.BUILD_ROBOT_RADIUS_SQUARED);
+        MapInfo bestInfo = null;
+        for (int i = infos.length; --i >= 0;) {
+            MapInfo info = infos[i];
+            if (rc.canBuildRobot(unitType, info.getMapLocation())) {
+                if (bestInfo == null ||
+                        !bestInfo.getPaint().isAlly() && info.getPaint().isAlly() ||
+                        bestInfo.getMapLocation().distanceSquaredTo(target) > info.getMapLocation().distanceSquaredTo(target)) {
+                    bestInfo = info;
+                }
+            }
+        }
+        if (bestInfo != null) {
+            rc.buildRobot(unitType, bestInfo.getMapLocation());
+        }
     }
 
     public static void tryAttack() throws GameActionException {
