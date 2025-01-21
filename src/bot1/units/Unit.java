@@ -29,6 +29,14 @@ public class Unit extends RobotPlayer {
         return false;
     }
 
+    public static void tryMove(Direction dir) throws GameActionException {
+        if (dir == Direction.CENTER)
+            return;
+        if (rc.canMove(dir)) {
+            rc.move(dir);
+        }
+    }
+
     public static int getNumDefenseTower() {
         // TODO, unimportant
         return rc.getType().getBaseType() == UnitType.LEVEL_ONE_DEFENSE_TOWER ? 1 : 0;

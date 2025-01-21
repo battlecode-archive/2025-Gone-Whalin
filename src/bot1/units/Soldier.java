@@ -2,6 +2,7 @@ package bot1.units;
 
 import battlecode.common.*;
 import bot1.*;
+import bot1.fast.FastLocIntMap;
 import bot1.pathing.PathFinder;
 
 public class Soldier extends Attacker {
@@ -13,9 +14,15 @@ public class Soldier extends Attacker {
             return true;
         if (micro())
             return true;
+        if (tryRuin())
+            return true;
 
         MapLocation target = MapRecorder.getSymmetricLoc(mySpawnRuin);
         PathFinder.move(target);
+
+        if (Cache.nearbyMyPaintCnt == 0 && rc.getPaint() > 100 && rc.canAttack(rc.getLocation())) {
+            rc.attack(rc.getLocation());
+        }
         return false;
     }
 
@@ -156,6 +163,137 @@ public class Soldier extends Attacker {
             }
             if (paintCost != other.paintCost) return paintCost < other.paintCost;
             return false;
+        }
+    }
+
+    private static FastLocIntMap ruinToProcessedRoundDivTen = new FastLocIntMap();
+    private static MapLocation ruinTarget = null;
+    private static boolean tryRuin() throws GameActionException {
+        // TODO we need to make sure that each ruin has at least one of our paint on it
+        //  so enemy soldier can't take it
+        // may need bytecode optimization
+
+        if (ruinTarget == null) {
+            for (MapLocation ruinLoc : Cache.nearbyRuins) {
+                if (!ruinLoc.equals(mySpawnRuin) && rc.getRoundNum() < 30) {
+                    continue; // first few rounds are for rushing, don't deal with other ruins
+                }
+                int lastProcessedRound = ruinToProcessedRoundDivTen.getVal(ruinLoc) * 10;
+                // don't reprocess a ruin within 50 rounds, we probably can't do anything anyways
+                if (lastProcessedRound < 0 || lastProcessedRound < rc.getRoundNum() - 50) {
+                    Debug.addIndicatorString(Debug.MICRO, "set" + ruinLoc);
+                    ruinTarget = ruinLoc;
+                    ruinToProcessedRoundDivTen.add(ruinLoc, rc.getRoundNum() / 10);
+                    break;
+                }
+            }
+        }
+
+        if (ruinTarget == null)
+            return false;
+
+        Debug.addIndicatorString(Debug.MICRO, "ruin" + ruinTarget);
+        if (rc.senseNearbyRobots(ruinTarget, 2, myTeam).length > 2) {
+            // if a ruin is already congested, don't go
+            Debug.addIndicatorString(Debug.MICRO, "congest");
+            ruinTarget = null;
+            return false;
+        }
+
+        if (rc.getLocation().isAdjacentTo(ruinTarget)) {
+            if (tryPatternAndCheckShouldStop(ruinTarget, GameConstants.MONEY_TOWER_PATTERN)) {
+                ruinTarget = null;
+                return false;
+            }
+            Direction dir2target = rc.getLocation().directionTo(ruinTarget);
+            tryMove(dir2target.rotateLeft());
+            tryMove(dir2target.rotateRight());
+            if (tryPatternAndCheckShouldStop(ruinTarget, GameConstants.MONEY_TOWER_PATTERN)) {
+                ruinTarget = null;
+                return false;
+            }
+            if (rc.canCompleteTowerPattern(UnitType.LEVEL_ONE_MONEY_TOWER, ruinTarget)) {
+                rc.completeTowerPattern(UnitType.LEVEL_ONE_MONEY_TOWER, ruinTarget);
+                ruinTarget = null;
+                return false;
+            }
+        } else {
+            PathFinder.move(ruinTarget);
+            if (tryPatternAndCheckShouldStop(ruinTarget, GameConstants.MONEY_TOWER_PATTERN)) {
+                ruinTarget = null;
+                return false;
+            }
+        }
+
+        return false;
+    }
+
+    private static boolean tryPatternAndCheckShouldStop(MapLocation center, int pattern) throws GameActionException {
+        // bytecode cost 2k
+        if (!rc.isActionReady())
+            return false;
+        MapLocation loc2paint = null;
+        boolean useSecondaryColor = false;
+        int enemyPaintCnt = 0;
+        int myPaintCnt = 0;
+
+        for (int i = 25; --i >= 0;) {
+            int shift_cnt = 25 - i - 1;
+            int x = (i % 5) - 2;
+            int y = (i / 5) - 2;
+            MapLocation l1 = center.translate(x, y);
+            if (rc.canSenseLocation(l1)) {
+                MapInfo i1 = rc.senseMapInfo(l1);
+                switch (i1.getPaint()) {
+                    case ALLY_PRIMARY:
+                        if ((pattern & (1 << shift_cnt)) != 0) {
+                            if (rc.canPaint(l1)) {
+                                loc2paint = l1;
+                                useSecondaryColor = true;
+                            }
+                        } else {
+                            myPaintCnt++;
+                        }
+                        break;
+                    case ALLY_SECONDARY:
+                        if ((pattern & (1 << shift_cnt)) == 0) {
+                            if (rc.canPaint(l1)) {
+                                loc2paint = l1;
+                                useSecondaryColor = false;
+                            }
+                        } else {
+                            myPaintCnt++;
+                        }
+                        break;
+                    case EMPTY:
+                        if (rc.canPaint(l1)) {
+                            loc2paint = l1;
+                            useSecondaryColor = (pattern & (1 << shift_cnt)) != 0;
+                        }
+                        break;
+                    case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                        enemyPaintCnt++;
+                        break;
+                }
+            }
+        }
+        if (enemyPaintCnt > 0 && myPaintCnt > 0) {
+            // it's a contested ruin, no need to continue painting
+            // TODO call mopper / splasher to clear enemy paint
+            return true;
+        }
+        if (loc2paint != null) {
+            rc.attack(loc2paint, useSecondaryColor);
+            if (rc.getPaint() < 5 * (24 - myPaintCnt)) {
+                // we can't finish this, quit now
+                // TODO maybe count on teammate
+                return true;
+            }
+            return enemyPaintCnt > 0;
+        } else {
+            // if enemy has painted the whole pattern, we can't do anything
+            // or if we have painted the whole thing, there's nothing to do
+            return enemyPaintCnt >= 24 || myPaintCnt >= 24;
         }
     }
 }

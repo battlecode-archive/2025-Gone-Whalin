@@ -4,13 +4,19 @@ import battlecode.common.*;
 
 public class Cache extends RobotPlayer {
     public static RobotInfo[] nearbyEnemies, nearbyFriends;
+    public static MapLocation[] nearbyRuins;
     public static int[] directionPaintCost = new int[9];
     public static int minMoveableCost;
+    public static int nearbyMyPaintCnt = 0;
 
     public static void update() throws GameActionException {
         nearbyEnemies = rc.senseNearbyRobots(-1, oppTeam);
         nearbyFriends = rc.senseNearbyRobots(-1, myTeam);
+        nearbyRuins = rc.senseNearbyRuins(-1);
+        nearbyMyPaintCnt = 0;
 
+        // calculate the paint cost of each possible move
+        // also check adjacent ally paint count to decide on filling this tile
         // reference
         // https://github.com/battlecode/battlecode25/blob/master/engine/src/main/battlecode/world/InternalRobot.java#L599
         directionPaintCost = new int[9];
@@ -28,6 +34,7 @@ public class Cache extends RobotPlayer {
                 switch (info.getPaint()) {
                     case ALLY_PRIMARY: case ALLY_SECONDARY:
                         directionPaintCost[i] = adjacentFriendCnt;
+                        nearbyMyPaintCnt++;
                         break;
                     case ENEMY_PRIMARY: case ENEMY_SECONDARY:
                         directionPaintCost[i] = GameConstants.PENALTY_ENEMY_TERRITORY * mopperMultiplier + adjacentFriendCnt * 2;
