@@ -6,13 +6,6 @@ import battlecode.common.*;
 
 public class Comms extends RobotPlayer {
 
-    public final static int MESSAGE_TYPE_SLOTS = 1;
-    public final static int SYM_SLOTS = 1;
-    public final static int TOWER_BUILT_SLOTS = 1;
-    public final static int TOWER_STATS_SLOTS = 1;
-    public final static int ENEMY_SPOTTED_SLOTS = 1;
-
-
     public static void parse_messages(Message[] messages) {
         for (Message message : messages) {
             int message_bytes = message.getBytes();
@@ -20,41 +13,63 @@ public class Comms extends RobotPlayer {
             if (((message_bytes >>> 28) & 0xF) == 0) {
 
                 int sym = (message_bytes >>> 25) & 7;
-
                 on_sym(message.getSenderID(), sym);
-        
             }
-
             else if (((message_bytes >>> 28) & 0xF) == 1) {
 
                 int loc = (message_bytes >>> 16) & 4095;
-
                 int type = (message_bytes >>> 13) & 7;
-
                 on_tower_built(message.getSenderID(), loc, type);
-        
             }
-
             else if (((message_bytes >>> 28) & 0xF) == 2) {
 
                 int health = (message_bytes >>> 15) & 8191;
-
                 int action_cooldown = (message_bytes >>> 10) & 31;
-
                 int paint = (message_bytes >>> 0) & 1023;
-
                 on_tower_stats(message.getSenderID(), health, action_cooldown, paint);
-        
             }
-
             else if (((message_bytes >>> 28) & 0xF) == 3) {
 
                 int loc = (message_bytes >>> 16) & 4095;
-
                 on_enemy_spotted(message.getSenderID(), loc);
-        
             }
+            else if (((message_bytes >>> 28) & 0xF) == 4) {
 
+                int loc = (message_bytes >>> 16) & 4095;
+                on_location_update(message.getSenderID(), loc);
+            }
+            else if (((message_bytes >>> 28) & 0xF) == 5) {
+
+                int health = (message_bytes >>> 20) & 255;
+                int paint = (message_bytes >>> 11) & 511;
+                int action_cooldown = (message_bytes >>> 5) & 63;
+                on_robot_stats(message.getSenderID(), health, paint, action_cooldown);
+            }
+            else if (((message_bytes >>> 28) & 0xF) == 6) {
+
+                int loc = (message_bytes >>> 16) & 4095;
+                int type = (message_bytes >>> 13) & 7;
+                on_enemy_tower_spotted(message.getSenderID(), loc, type);
+            }
+            else if (((message_bytes >>> 28) & 0xF) == 7) {
+
+                int soldier = (message_bytes >>> 24) & 15;
+                int splasher = (message_bytes >>> 20) & 15;
+                int mopper = (message_bytes >>> 16) & 15;
+                on_enemy_types_spotted(message.getSenderID(), soldier, splasher, mopper);
+            }
+            else if (((message_bytes >>> 28) & 0xF) == 8) {
+
+                int loc = (message_bytes >>> 16) & 4095;
+                int num_tiles = (message_bytes >>> 11) & 31;
+                on_enemy_paint_spotted(message.getSenderID(), loc, num_tiles);
+            }
+            else if (((message_bytes >>> 28) & 0xF) == 9) {
+
+                int loc = (message_bytes >>> 16) & 4095;
+                int num_tiles = (message_bytes >>> 11) & 31;
+                on_wall_spotted(message.getSenderID(), loc, num_tiles);
+            }
         }
     }
 
@@ -62,10 +77,16 @@ public class Comms extends RobotPlayer {
 
     }
 
-    public static void send_sym(int sender_id, int sym) throws GameActionException {
+    public static void send_sym(MapLocation send_loc, int sender_id, int sym) throws GameActionException {
         int encoded = (0 << 28) | (sym << 25);
-        if (rc.canBroadcastMessage()) {
-            rc.broadcastMessage(encoded);
+        if (send_loc == null) {
+            if (rc.canBroadcastMessage()) {
+                rc.broadcastMessage(encoded);
+            }
+        } else {
+            if (rc.canSendMessage(send_loc)) {
+                rc.sendMessage(send_loc, encoded);
+            }
         }
 
     }
@@ -74,10 +95,16 @@ public class Comms extends RobotPlayer {
 
     }
 
-    public static void send_tower_built(int sender_id, int loc, int type) throws GameActionException {
+    public static void send_tower_built(MapLocation send_loc, int sender_id, int loc, int type) throws GameActionException {
         int encoded = (1 << 28) | (loc << 16) | (type << 13);
-        if (rc.canBroadcastMessage()) {
-            rc.broadcastMessage(encoded);
+        if (send_loc == null) {
+            if (rc.canBroadcastMessage()) {
+                rc.broadcastMessage(encoded);
+            }
+        } else {
+            if (rc.canSendMessage(send_loc)) {
+                rc.sendMessage(send_loc, encoded);
+            }
         }
 
     }
@@ -86,10 +113,16 @@ public class Comms extends RobotPlayer {
 
     }
 
-    public static void send_tower_stats(int sender_id, int health, int action_cooldown, int paint) throws GameActionException {
+    public static void send_tower_stats(MapLocation send_loc, int sender_id, int health, int action_cooldown, int paint) throws GameActionException {
         int encoded = (2 << 28) | (health << 15) | (action_cooldown << 10) | (paint << 0);
-        if (rc.canBroadcastMessage()) {
-            rc.broadcastMessage(encoded);
+        if (send_loc == null) {
+            if (rc.canBroadcastMessage()) {
+                rc.broadcastMessage(encoded);
+            }
+        } else {
+            if (rc.canSendMessage(send_loc)) {
+                rc.sendMessage(send_loc, encoded);
+            }
         }
 
     }
@@ -98,10 +131,124 @@ public class Comms extends RobotPlayer {
 
     }
 
-    public static void send_enemy_spotted(int sender_id, int loc) throws GameActionException {
+    public static void send_enemy_spotted(MapLocation send_loc, int sender_id, int loc) throws GameActionException {
         int encoded = (3 << 28) | (loc << 16);
-        if (rc.canBroadcastMessage()) {
-            rc.broadcastMessage(encoded);
+        if (send_loc == null) {
+            if (rc.canBroadcastMessage()) {
+                rc.broadcastMessage(encoded);
+            }
+        } else {
+            if (rc.canSendMessage(send_loc)) {
+                rc.sendMessage(send_loc, encoded);
+            }
+        }
+
+    }
+
+    public static void on_location_update(int sender_id, int loc) {
+
+    }
+
+    public static void send_location_update(MapLocation send_loc, int sender_id, int loc) throws GameActionException {
+        int encoded = (4 << 28) | (loc << 16);
+        if (send_loc == null) {
+            if (rc.canBroadcastMessage()) {
+                rc.broadcastMessage(encoded);
+            }
+        } else {
+            if (rc.canSendMessage(send_loc)) {
+                rc.sendMessage(send_loc, encoded);
+            }
+        }
+
+    }
+
+    public static void on_robot_stats(int sender_id, int health, int paint, int action_cooldown) {
+
+    }
+
+    public static void send_robot_stats(MapLocation send_loc, int sender_id, int health, int paint, int action_cooldown) throws GameActionException {
+        int encoded = (5 << 28) | (health << 20) | (paint << 11) | (action_cooldown << 5);
+        if (send_loc == null) {
+            if (rc.canBroadcastMessage()) {
+                rc.broadcastMessage(encoded);
+            }
+        } else {
+            if (rc.canSendMessage(send_loc)) {
+                rc.sendMessage(send_loc, encoded);
+            }
+        }
+
+    }
+
+    public static void on_enemy_tower_spotted(int sender_id, int loc, int type) {
+
+    }
+
+    public static void send_enemy_tower_spotted(MapLocation send_loc, int sender_id, int loc, int type) throws GameActionException {
+        int encoded = (6 << 28) | (loc << 16) | (type << 13);
+        if (send_loc == null) {
+            if (rc.canBroadcastMessage()) {
+                rc.broadcastMessage(encoded);
+            }
+        } else {
+            if (rc.canSendMessage(send_loc)) {
+                rc.sendMessage(send_loc, encoded);
+            }
+        }
+
+    }
+
+    public static void on_enemy_types_spotted(int sender_id, int soldier, int splasher, int mopper) {
+
+    }
+
+    public static void send_enemy_types_spotted(MapLocation send_loc, int sender_id, int soldier, int splasher, int mopper) throws GameActionException {
+        int encoded = (7 << 28) | (soldier << 24) | (splasher << 20) | (mopper << 16);
+        if (send_loc == null) {
+            if (rc.canBroadcastMessage()) {
+                rc.broadcastMessage(encoded);
+            }
+        } else {
+            if (rc.canSendMessage(send_loc)) {
+                rc.sendMessage(send_loc, encoded);
+            }
+        }
+
+    }
+
+    public static void on_enemy_paint_spotted(int sender_id, int loc, int num_tiles) {
+
+    }
+
+    public static void send_enemy_paint_spotted(MapLocation send_loc, int sender_id, int loc, int num_tiles) throws GameActionException {
+        int encoded = (8 << 28) | (loc << 16) | (num_tiles << 11);
+        if (send_loc == null) {
+            if (rc.canBroadcastMessage()) {
+                rc.broadcastMessage(encoded);
+            }
+        } else {
+            if (rc.canSendMessage(send_loc)) {
+                rc.sendMessage(send_loc, encoded);
+            }
+        }
+
+    }
+
+    public static void on_wall_spotted(int sender_id, int loc, int num_tiles) {
+
+    }
+
+    public static void send_wall_spotted(MapLocation send_loc, int sender_id, int loc, int num_tiles) throws GameActionException {
+        int encoded = (9 << 28) | (loc << 16) | (num_tiles << 11);
+        if (send_loc == null) {
+            if (rc.canBroadcastMessage()) {
+                rc.broadcastMessage(encoded);
+            }
+        } else {
+            if (rc.canSendMessage(send_loc)) {
+                rc.sendMessage(send_loc, encoded);
+            }
         }
 
     }
