@@ -6,6 +6,10 @@ import bot1.fast.FastLocIntMap;
 import bot1.pathing.PathFinder;
 
 public class Soldier extends Attacker {
+    private static final int STATE_DEFAULT = 1;
+    private static final int STATE_RUSHING = 2;
+    private static int state = STATE_DEFAULT;
+
     public static boolean shouldStepAttack;
     private static MicroDirection bestMicro;
 
@@ -19,6 +23,13 @@ public class Soldier extends Attacker {
 
         MapLocation target = MapRecorder.getSymmetricLoc(mySpawnRuin);
         PathFinder.move(target);
+
+        if (state == STATE_RUSHING) {
+            int cost2rush = Util.distance(rc.getLocation(), target) + 50;
+            if (cost2rush > rc.getPaint()) {
+                state = STATE_DEFAULT;
+            }
+        }
 
         if (Cache.nearbyMyPaintCnt == 0 && rc.getPaint() > 100 && rc.canAttack(rc.getLocation())) {
             rc.attack(rc.getLocation());
@@ -175,15 +186,17 @@ public class Soldier extends Attacker {
 
         if (ruinTarget == null) {
             for (MapLocation ruinLoc : Cache.nearbyRuins) {
-                if (!ruinLoc.equals(mySpawnRuin) && rc.getRoundNum() < 30) {
-                    continue; // first few rounds are for rushing, don't deal with other ruins
-                }
                 int lastProcessedRound = ruinToProcessedRoundDivTen.getVal(ruinLoc) * 10;
+                if (state == STATE_RUSHING) {
+                    // while rushing, do not ever move to ruin, only paint if necessary
+                    tryPatternAndCheckShouldStop(ruinLoc, GameConstants.MONEY_TOWER_PATTERN);
+                    continue;
+                }
                 // don't reprocess a ruin within 50 rounds, we probably can't do anything anyways
                 if (lastProcessedRound < 0 || lastProcessedRound < rc.getRoundNum() - 50) {
                     Debug.addIndicatorString(Debug.MICRO, "set" + ruinLoc);
                     ruinTarget = ruinLoc;
-                    ruinToProcessedRoundDivTen.add(ruinLoc, rc.getRoundNum() / 10);
+                    ruinToProcessedRoundDivTen.set(ruinLoc, rc.getRoundNum() / 10);
                     break;
                 }
             }
@@ -232,6 +245,9 @@ public class Soldier extends Attacker {
         // bytecode cost 2k
         if (!rc.isActionReady())
             return false;
+        if (rc.getPaint() < 10)
+            return true;
+
         MapLocation loc2paint = null;
         boolean useSecondaryColor = false;
         int enemyPaintCnt = 0;
@@ -280,6 +296,9 @@ public class Soldier extends Attacker {
         if (enemyPaintCnt > 0 && myPaintCnt > 0) {
             // it's a contested ruin, no need to continue painting
             // TODO call mopper / splasher to clear enemy paint
+            return true;
+        }
+        if (state == STATE_RUSHING && myPaintCnt > 0) {
             return true;
         }
         if (loc2paint != null) {

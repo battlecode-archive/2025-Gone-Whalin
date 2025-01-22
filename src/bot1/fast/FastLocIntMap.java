@@ -16,12 +16,13 @@ public class FastLocIntMap {
         return "^" + (char)(loc.x) + (char)(loc.y);
     }
 
-    public void add(MapLocation loc, int val) {
+    public void set(MapLocation loc, int val) {
         String key = locToStr(loc);
-        if (keys.indexOf(key) == -1) {
-            keys.append(key + (char)(val + 0x100));
-            size++;
+        if (keys.indexOf(key) != -1) {
+            remove(loc);
         }
+        keys.append(key).append((char) (val + 0x100));
+        size++;
     }
 
     public void add(int x, int y, int val) {

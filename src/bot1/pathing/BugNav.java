@@ -80,7 +80,7 @@ public class BugNav extends RobotPlayer {
         if (prevTarget == null || target.distanceSquaredTo(prevTarget) > 2 || rc.getRoundNum() - lastMoveRound > 5) {
             resetPathfinding();
         }
-        Debug.addIndicatorString(Debug.INFO, String.format("Bug%scnt%dst%d", target, dirStack.size, stuckCnt));
+        Debug.addIndicatorString(Debug.INFO, String.format("Bugcnt%dst%d", dirStack.size, stuckCnt));
         prevTarget = target;
         if (visistedLocs.contains(rc.getLocation())) {
             stuckCnt++;
@@ -89,9 +89,9 @@ public class BugNav extends RobotPlayer {
             visistedLocs.add(rc.getLocation());
         }
 
-        if (stuckCnt > 20) {
-            System.out.println("Stuck count: " + stuckCnt);
-        }
+//        if (stuckCnt > 20) {
+//            System.out.println("Stuck count: " + stuckCnt);
+//        }
 
         if (dirStack.size == 0) {
             Direction dir = rc.getLocation().directionTo(target);
@@ -285,7 +285,7 @@ public class BugNav extends RobotPlayer {
         int pastTurn = loc2turn.getVal(rc.getLocation());
         if (pastTurn != -1) {
             loc2turn.remove(rc.getLocation());
-            loc2turn.add(rc.getLocation(), pastTurn ^ 1);
+            loc2turn.set(rc.getLocation(), pastTurn ^ 1);
             Debug.addIndicatorString(Debug.PATHING, String.format("turn%d->%d", pastTurn, pastTurn^1));
             return pastTurn ^ 1;
         }
@@ -299,7 +299,7 @@ public class BugNav extends RobotPlayer {
             turnDir = 0;
         else
             turnDir = 1;
-        loc2turn.add(rc.getLocation(), turnDir);
+        loc2turn.set(rc.getLocation(), turnDir);
         if (turnDir != currentTurnDir)
             dirStack.clear();
         return turnDir;

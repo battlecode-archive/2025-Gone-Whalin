@@ -21,6 +21,8 @@ public class PathFinder extends RobotPlayer {
     public static void move(MapLocation loc) throws GameActionException {
         if (!rc.isMovementReady())
             return;
+        Debug.addIndicatorString(Debug.INFO, "path" + loc.toString());
+
         if (rc.getLocation().equals(loc)) {
             return;
         }

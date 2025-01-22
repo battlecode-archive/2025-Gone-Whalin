@@ -40,7 +40,7 @@ public class MapRecorder extends RobotPlayer {
                 for (int sym = 0b100; sym > 0; sym >>= 1) {
                     if ((sym & symmetry) > 0)
                         continue;
-                    MapLocation symloc = getSymmetricLoc(loc, 0b111 - sym);
+                    MapLocation symloc = getCertainSymmetricLoc(loc, 0b111 - sym);
                     int symVal = vals[Util.loc2int(symloc)];
                     if (symVal == 0) {
                         continue;
@@ -64,7 +64,7 @@ public class MapRecorder extends RobotPlayer {
         }
     }
 
-    public static MapLocation getSymmetricLoc(MapLocation loc, int sym) {
+    private static MapLocation getCertainSymmetricLoc(MapLocation loc, int sym) {
         switch (sym) {
             case 0b000: case 0b001: case 0b010: case 0b011: // rotational
                 return new MapLocation(W - loc.x - 1, H - loc.y - 1);
@@ -77,7 +77,43 @@ public class MapRecorder extends RobotPlayer {
         return null;
     }
 
+    public static MapLocation getSymmetricLoc(MapLocation loc, int sym) {
+        // this method deduces the closest symmetric location
+        if (symConfimred) {
+            return getCertainSymmetricLoc(loc, sym);
+        }
+        MapLocation rv = null;
+        if ((sym & 0b100) == 0) rv = new MapLocation(W - loc.x - 1, H - loc.y - 1);
+        if ((sym & 0b010) == 0) {
+            MapLocation symloc = new MapLocation(loc.x, H - loc.y - 1);
+            if (rv == null) {
+                rv = symloc;
+            } else {
+                double originalDis = Math.sqrt(rc.getLocation().distanceSquaredTo(rv));
+                double newDis = Math.sqrt(rc.getLocation().distanceSquaredTo(symloc));
+                if (newDis < originalDis - 3) {
+                    rv = symloc;
+                }
+            }
+        }
+        if ((sym & 0b001) == 0) {
+            MapLocation symloc = new MapLocation(W - loc.x - 1, loc.y);
+            if (rv == null) {
+                rv = symloc;
+            } else {
+                double originalDis = Math.sqrt(rc.getLocation().distanceSquaredTo(rv));
+                double newDis = Math.sqrt(rc.getLocation().distanceSquaredTo(symloc));
+                if (newDis < originalDis - 3) {
+                    rv = symloc;
+                }
+            }
+        }
+        Debug.betterAssert(rv != null, "impossible sym");
+        return rv;
+    }
+
     public static MapLocation getSymmetricLoc(MapLocation loc) {
+        // this method deduces the closest symmetric location
         return getSymmetricLoc(loc, symmetry);
     }
 
