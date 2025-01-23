@@ -2,19 +2,42 @@ package bot1.units;
 
 import battlecode.common.*;
 import bot1.Cache;
+import bot1.Comms;
 import bot1.MapRecorder;
+import bot1.Util;
 
 public class Tower extends Unit {
+    public static boolean canProvidePaint = false;
+    private static boolean shouldRespawn = false;
+
+    public static boolean initTurn() throws GameActionException {
+        if (Unit.initTurn())
+            return true;
+        canProvidePaint = switch (rc.getType()) {
+            case LEVEL_ONE_MONEY_TOWER -> true;
+            case LEVEL_TWO_MONEY_TOWER -> false;
+            case LEVEL_THREE_MONEY_TOWER -> false;
+            case LEVEL_ONE_PAINT_TOWER -> true;
+            case LEVEL_TWO_PAINT_TOWER -> true;
+            case LEVEL_THREE_PAINT_TOWER -> true;
+            case LEVEL_ONE_DEFENSE_TOWER -> false;
+            case LEVEL_TWO_DEFENSE_TOWER -> false;
+            case LEVEL_THREE_DEFENSE_TOWER -> false;
+            default -> false;
+        };
+        return false;
+    }
+
     public static boolean play() throws GameActionException {
         if (Unit.play())
             return true;
 
         tryAttack();
 
-        if (Cache.nearbyEnemies.length > 0 && Cache.nearbyFriends.length == 0) {
+        if (Cache.nearbyEnemies.length > 0 && Cache.nearbyFriends.length <= 1 && rc.getMoney() >= UnitType.MOPPER.moneyCost + 1200) {
             tryBuildToward(UnitType.MOPPER, Cache.nearbyEnemies[0].location);
         }
-        if (rc.isActionReady() && rc.getMoney() >= UnitType.SOLDIER.moneyCost + 1000) {
+        if (rc.isActionReady() && rc.getMoney() >= UnitType.SOLDIER.moneyCost + 1500) {
             tryBuildToward(UnitType.SOLDIER, MapRecorder.getSymmetricLoc(rc.getLocation()));
         }
         return false;
@@ -64,5 +87,56 @@ public class Tower extends Unit {
         // AOE attack
         if (rc.canAttack(null))
             rc.attack(null);
+    }
+
+    public static boolean endTurn() throws GameActionException {
+        if (Unit.endTurn())
+            return true;
+
+        if (rc.getPaint() == 0 && rc.getType() == UnitType.LEVEL_ONE_MONEY_TOWER && rc.getMoney() > 1500 && checkPaint()) {
+            shouldRespawn = true;
+        } else {
+            shouldRespawn = false;
+        }
+
+        Comms.sendTowerHeartbeat(null, MapRecorder.symmetry, Util.loc2int(rc.getLocation()),
+                shouldRespawn? 1 : 0, canProvidePaint? 1 : 0);
+        for (int i = Cache.nearbyFriends.length; --i >= 0;) {
+            if (Cache.nearbyFriends[i].type.isRobotType()) {
+                if (rc.canSendMessage(Cache.nearbyFriends[i].location)) {
+                    Comms.sendTowerHeartbeat(Cache.nearbyFriends[i].location,
+                            MapRecorder.symmetry, Util.loc2int(rc.getLocation()),
+                            shouldRespawn? 1 : 0, canProvidePaint? 1 : 0);
+                }
+            }
+        }
+        if (shouldRespawn)
+            rc.disintegrate();
+        return false;
+    }
+
+    private static boolean checkPaint() throws GameActionException {
+        int pattern = GameConstants.MONEY_TOWER_PATTERN;
+        int myPaintCnt = 0;
+        for (int i = 25; --i >= 0;) {
+            int shift_cnt = 25 - i - 1;
+            int x = (i % 5) - 2;
+            int y = (i / 5) - 2;
+            MapLocation l1 = rc.getLocation().translate(x, y);
+            MapInfo i1 = rc.senseMapInfo(l1);
+            switch (i1.getPaint()) {
+                case ALLY_PRIMARY:
+                    if ((pattern & (1 << shift_cnt)) == 0) {
+                        myPaintCnt++;
+                    }
+                    break;
+                case ALLY_SECONDARY:
+                    if ((pattern & (1 << shift_cnt)) != 0) {
+                        myPaintCnt++;
+                    }
+                    break;
+            }
+        }
+        return myPaintCnt == 24;
     }
 }

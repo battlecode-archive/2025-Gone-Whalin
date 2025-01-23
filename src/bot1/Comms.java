@@ -3,11 +3,12 @@ DO NOT MODIFY THIS FILE DIRECTLY */
 package bot1;
 
 import battlecode.common.*;
+import bot1.units.Attacker;
 
 public class Comms extends RobotPlayer {
     public static int lastMessageCnt = 0;
 
-    public static void parse_message(int message_bytes) throws GameActionException {
+    public static void parse_messages() throws GameActionException {
         Message[] messages = rc.readMessages(rc.getRoundNum() - 1);
         for (int i = lastMessageCnt; i < messages.length; i++) {
             _parse_message(messages[i]);
@@ -19,25 +20,41 @@ public class Comms extends RobotPlayer {
         lastMessageCnt = messages.length;
     }
 
-    public static void _parse_message(Message message) {
+    public static void onTowerHeartbeat(int senderID, int sym, int loc, int isRespawn, int isPaintTower) throws GameActionException {
+        MapRecorder.eliminateSym(sym, null);
+        MapLocation location = Util.int2loc(loc);
+        if (myType.isTowerType()) {
+
+        } else {
+            if (isRespawn != 0) {
+                Attacker.rebuildLocation = location;
+            }
+            if (isPaintTower != 0) {
+                Attacker.addPaintTower(location);
+            } else {
+                Attacker.removePaintTower(location);
+            }
+        }
+    }
+
+    public static void onRobotHeartbeat(int senderID, int sym) throws GameActionException {
+        MapRecorder.eliminateSym(sym, null);
+    }
+
+    public static void _parse_message(Message message) throws GameActionException {
         int message_bytes = message.getBytes();
         switch (message_bytes & 0b11110000000000000000000000000000) {
         case 1:
-            on_heartbeat(
+            onTowerHeartbeat(
                 message.getSenderID(),
                 message_bytes & 0b00001110000000000000000000000000,
                 message_bytes & 0b00000001111111111110000000000000,
-                message_bytes & 0b00000000000000000001000000000000
+                message_bytes & 0b00000000000000000001000000000000,
+                message_bytes & 0b00000000000000000000100000000000
             );
              break;
         case 2:
-            on_tower_respawn(
-                message.getSenderID(),
-                message_bytes & 0b00001111111111110000000000000000
-            );
-             break;
-        case 3:
-            on_robot_update(
+            onRobotHeartbeat(
                 message.getSenderID(),
                 message_bytes & 0b00001110000000000000000000000000
             );
@@ -46,12 +63,8 @@ public class Comms extends RobotPlayer {
     }
 
 
-    public static void on_heartbeat(int sender_id, int sym, int loc, int is_respawn) {
-
-    }
-
-    public static void send_heartbeat(MapLocation send_loc, int sender_id, int sym, int loc, int is_respawn) throws GameActionException {
-        int encoded = (1 << 28) | (sym << 25) | (loc << 13) | (is_respawn << 12);
+    public static void sendTowerHeartbeat(MapLocation send_loc, int sym, int loc, int isRespawn, int isPaintTower) throws GameActionException {
+        int encoded = (1 << 28) | (sym << 25) | (loc << 13) | (isRespawn << 12) | (isPaintTower << 11);
         if (send_loc == null) {
             if (rc.canBroadcastMessage()) {
                 rc.broadcastMessage(encoded);
@@ -64,30 +77,8 @@ public class Comms extends RobotPlayer {
 
     }
 
-    public static void on_tower_respawn(int sender_id, int loc) {
-
-    }
-
-    public static void send_tower_respawn(MapLocation send_loc, int sender_id, int loc) throws GameActionException {
-        int encoded = (2 << 28) | (loc << 16);
-        if (send_loc == null) {
-            if (rc.canBroadcastMessage()) {
-                rc.broadcastMessage(encoded);
-            }
-        } else {
-            if (rc.canSendMessage(send_loc)) {
-                rc.sendMessage(send_loc, encoded);
-            }
-        }
-
-    }
-
-    public static void on_robot_update(int sender_id, int sym) {
-
-    }
-
-    public static void send_robot_update(MapLocation send_loc, int sender_id, int sym) throws GameActionException {
-        int encoded = (3 << 28) | (sym << 25);
+    public static void sendRobotHeartbeat(MapLocation send_loc, int sym) throws GameActionException {
+        int encoded = (2 << 28) | (sym << 25);
         if (send_loc == null) {
             if (rc.canBroadcastMessage()) {
                 rc.broadcastMessage(encoded);

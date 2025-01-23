@@ -10,8 +10,11 @@ public class MapRecorder extends RobotPlayer {
     private static char[] vals = Constants.STRING_LEN_4200.toCharArray();
     private static boolean symConfimred = false;
     // bit 0b100 means rotational eliminated, 0b010 vertical, 0b001 horizontal
-    private static int symmetry;
+    public static int symmetry;
 
+    public static int getData(MapLocation loc) {
+        return vals[Util.loc2int(loc)];
+    }
     // record what we can sense on the map, perform sym check if needed
     // always called at the end of a turn and will run until all bytecode consumed
     public static void recordSym(int leaveBytecodeCnt) throws GameActionException {
@@ -117,12 +120,13 @@ public class MapRecorder extends RobotPlayer {
         return getSymmetricLoc(loc, symmetry);
     }
 
-    private static void eliminateSym(int sym, MapLocation loc) throws GameActionException {
+    public static void eliminateSym(int sym, MapLocation loc) throws GameActionException {
+        // also called from comm with loc = null
         symmetry |= sym;
         switch (symmetry) {
             case 0b011: case 0b101: case 0b110:
                 symConfimred = true;
         }
-        Debug.println(Debug.INFO, String.format("eliminate sym %d at %d %d now sym=%d", sym, loc.x, loc.y, symmetry));
+//        Debug.println(Debug.INFO, String.format("eliminate sym %d from %s now sym=%d", sym, loc.x, loc.y, symmetry));
     }
 }

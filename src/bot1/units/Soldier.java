@@ -28,21 +28,38 @@ public class Soldier extends Attacker {
             return true;
         if (tryRuin())
             return true;
+        if (rush())
+            return true;
+        if (returnHome())
+            return true;
 
+        explore();
+        return false;
+    }
+
+    private static boolean rush() throws GameActionException {
         MapLocation target = MapRecorder.getSymmetricLoc(mySpawnRuin);
-        PathFinder.move(target);
-
         if (state == STATE_RUSHING) {
-            int cost2rush = Util.distance(rc.getLocation(), target) + 50;
+            int cost2rush = Util.distance(rc.getLocation(), target) + 100;
             if (cost2rush > rc.getPaint()) {
+                // cannot complete rush
+                state = STATE_DEFAULT;
+            }
+            if (rc.canSenseLocation(target) && rc.senseMapInfo(target).hasRuin()
+                    && (!rc.canSenseRobotAtLocation(target) || rc.senseRobotAtLocation(target).team == myTeam)) {
+                // target destroyed
                 state = STATE_DEFAULT;
             }
         }
-
         if (Cache.nearbyMyPaintCnt == 0 && rc.getPaint() > 100 && rc.canAttack(rc.getLocation())) {
             rc.attack(rc.getLocation());
         }
-        return false;
+        if (state == STATE_DEFAULT) {
+            return false;
+        }
+        PathFinder.move(target);
+        Debug.addIndicatorString(Debug.INFO, "rushing");
+        return true;
     }
 
     public static boolean micro() throws GameActionException {
@@ -105,6 +122,12 @@ public class Soldier extends Attacker {
         }
         if (canBeAttacked == 0)
             return null;
+        if (rc.getHealth() <= 30) {
+            for (int i = 8; --i >= 0;) {
+                Cache.directionPaintCost[i] += micros[i].canBeAttacked * 10;
+            }
+            return null;
+        }
         return micro;
     }
 
@@ -130,6 +153,7 @@ public class Soldier extends Attacker {
         int canBeAttacked;
         int canMoveAttackAgain;
         int paintCost;
+        int canDie;
 
         public MicroDirection(Direction dir) throws GameActionException {
             this.dir = dir;
@@ -148,7 +172,11 @@ public class Soldier extends Attacker {
                 case SOLDIER: break;
                 case SPLASHER: break;
                 default:
-                    canBeAttacked += enemy.location.isWithinDistanceSquared(loc, enemy.type.actionRadiusSquared)? 1 : 0;
+                    if(enemy.location.isWithinDistanceSquared(loc, enemy.type.actionRadiusSquared)) {
+                        canBeAttacked += enemy.type.attackStrength + enemy.type.aoeAttackStrength;
+                        if (canBeAttacked >= rc.getHealth())
+                            canDie = 1;
+                    }
                     if (rc.isActionReady()) {
                         if (enemy.location.isWithinDistanceSquared(loc, myType.actionRadiusSquared)) {
                             canAttack = 1;
@@ -173,6 +201,7 @@ public class Soldier extends Attacker {
         boolean isBetterThan(MicroDirection other) {
             if (canMove != other.canMove) return canMove > other.canMove;
             if (canKill != other.canKill) return canKill > other.canKill;
+            if (canDie != other.canDie) return canDie < other.canDie;
             if (canMoveAttackAgain != other.canMoveAttackAgain) return canMoveAttackAgain > other.canMoveAttackAgain;
             if (canMoveAttackAgain > 0) {
                 if (canAttack != other.canAttack) return canAttack > other.canAttack;
@@ -332,23 +361,25 @@ public class Soldier extends Attacker {
         // if a tower is built and paint is good, nothing to do
         if (myPaintCnt >= 24 && tower != null)
             return true;
+        if (myPaintCnt >= 24 && rc.getNumberTowers() == 25)
+            return true;
         // build the relevant tower
         switch (pattern) {
             case GameConstants.MONEY_TOWER_PATTERN:
-                if (rc.canCompleteTowerPattern(UnitType.LEVEL_ONE_MONEY_TOWER, ruinTarget)) {
-                    rc.completeTowerPattern(UnitType.LEVEL_ONE_MONEY_TOWER, ruinTarget);
+                if (rc.canCompleteTowerPattern(UnitType.LEVEL_ONE_MONEY_TOWER, center)) {
+                    rc.completeTowerPattern(UnitType.LEVEL_ONE_MONEY_TOWER, center);
                     return true;
                 }
                 break;
             case GameConstants.DEFENSE_TOWER_PATTERN:
-                if (rc.canCompleteTowerPattern(UnitType.LEVEL_ONE_DEFENSE_TOWER, ruinTarget)) {
-                    rc.completeTowerPattern(UnitType.LEVEL_THREE_DEFENSE_TOWER, ruinTarget);
+                if (rc.canCompleteTowerPattern(UnitType.LEVEL_ONE_DEFENSE_TOWER, center)) {
+                    rc.completeTowerPattern(UnitType.LEVEL_THREE_DEFENSE_TOWER, center);
                     return true;
                 }
                 break;
             case GameConstants.PAINT_TOWER_PATTERN:
-                if (rc.canCompleteTowerPattern(UnitType.LEVEL_ONE_PAINT_TOWER, ruinTarget)) {
-                    rc.completeTowerPattern(UnitType.LEVEL_ONE_PAINT_TOWER, ruinTarget);
+                if (rc.canCompleteTowerPattern(UnitType.LEVEL_ONE_PAINT_TOWER, center)) {
+                    rc.completeTowerPattern(UnitType.LEVEL_ONE_PAINT_TOWER, center);
                     return true;
                 }
                 break;

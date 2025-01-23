@@ -13,6 +13,7 @@ public class Unit extends RobotPlayer {
 
     public static boolean initTurn() throws GameActionException {
         Cache.update();
+        Comms.parse_messages();
         return false;
     }
 

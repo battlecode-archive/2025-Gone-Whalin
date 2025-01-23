@@ -14,6 +14,8 @@ public class Mopper extends Attacker {
             Debug.addIndicatorString(Debug.MICRO, "micro");
             return true;
         }
+        if (returnHome())
+            return true;
 
         MapLocation closestFriend = null;
         for (int i = Cache.nearbyFriends.length; --i >= 0;) {
@@ -26,10 +28,10 @@ public class Mopper extends Attacker {
             }
         }
         if (closestFriend != null) {
+            Debug.addIndicatorString(Debug.INFO, "follow" + closestFriend);
             PathFinder.move(closestFriend.add(closestFriend.directionTo(rc.getLocation())));
         } else {
-            MapLocation target = MapRecorder.getSymmetricLoc(mySpawnRuin);
-            PathFinder.move(target);
+            explore();
         }
         return false;
     }
@@ -180,6 +182,8 @@ public class Mopper extends Attacker {
                 case SPLASHER:
                     if (rc.isActionReady() && loc.isAdjacentTo(enemy.location)) {
                         double attackScore = getEffectivePaintCost(enemy, 10) + getEffectivePaintCost(Math.min(5, 100 - rc.getPaint()));
+                        if (rc.senseMapInfo(enemy.location).getPaint().isEnemy())
+                            attackScore += 5;
                         if (attackScore > bestAttackScore) {
                             bestAttackScore = attackScore;
                             bestAttackTarget = enemy.location;

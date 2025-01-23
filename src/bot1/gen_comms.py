@@ -8,19 +8,14 @@ from pathlib import Path
 import sys
 
 SCHEMA = {
-    'heartbeat': {
+    'TowerHeartbeat': {
         'sym': 3,
         'loc': 12,
-        'is_respawn': 1,
+        'isRespawn': 1,
+        'isPaintTower': 1,
     },
-
-    # tower -> robot
-    'tower_respawn': {
-        "loc": 12,
-    },
-
     # robot -> tower
-    'robot_update': {
+    'RobotHeartbeat': {
         "sym": 3,
     },
 }
@@ -49,7 +44,7 @@ def gen_reads():
             vars.append(f"""{indent(4)}message_bytes & {var_bit_flag}""")
             bits_so_far += size
         sep = ",\n"
-        out+=f"""{indent(3)}on_{message_type}(\n{indent(4)}message.getSenderID(),\n{sep.join(f'{var}' for var in vars)}\n{indent(3)});\n """
+        out+=f"""{indent(3)}on{message_type}(\n{indent(4)}message.getSenderID(),\n{sep.join(f'{var}' for var in vars)}\n{indent(3)});\n """
         out+=f"""{indent(3)}break;\n"""
     out += f"""{indent(2)}}}\n"""
     return out
@@ -71,7 +66,7 @@ def gen_write():
 # """
         # Add send function
         out += f"""
-    public static void send_{datatype}(MapLocation send_loc, int sender_id, {parameters}) throws GameActionException {{"""
+    public static void send{datatype}(MapLocation send_loc, {parameters}) throws GameActionException {{"""
         # Make parameters into one integer and broadcast
         message_bytes = f"""
         int encoded = ({index} << 28)"""

@@ -22,7 +22,7 @@ public class Util extends RobotPlayer {
         return new MapLocation(val / 64, val % 64);
     }
 
-    static int loc2int(MapLocation loc) {
+    public static int loc2int(MapLocation loc) {
         if (loc == null)
             return 0;
         return loc.x * 64 + loc.y + 1;

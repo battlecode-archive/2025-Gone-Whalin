@@ -3,6 +3,7 @@ package bot1.fast;
 import battlecode.common.MapLocation;
 
 public class FastIterableLocSet {
+    // this class now keeps maxlen elements, removing an old element when adding more
     public StringBuilder keys;
     public int maxlen;
     public MapLocation[] locs;
@@ -26,21 +27,23 @@ public class FastIterableLocSet {
     public void add(MapLocation loc) {
         String key = locToStr(loc);
         if (keys.indexOf(key) == -1) {
-            if (size == maxlen)
-                return;
-            keys.append(key);
-            size++;
-        }
-
-    }
-
-    public void add(int x, int y) {
-        String key = "^" + (char)x + (char)y;
-        if (keys.indexOf(key) == -1) {
+            if (size == maxlen) {
+                keys.delete(0, 3);
+                size--;
+                earliestRemoved = 0;
+            }
             keys.append(key);
             size++;
         }
     }
+
+//    public void add(int x, int y) {
+//        String key = "^" + (char)x + (char)y;
+//        if (keys.indexOf(key) == -1) {
+//            keys.append(key);
+//            size++;
+//        }
+//    }
 
     public void remove(MapLocation loc) {
         String key = locToStr(loc);
