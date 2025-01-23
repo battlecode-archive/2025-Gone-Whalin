@@ -118,6 +118,8 @@ public class Mopper extends Attacker {
     }
 
     public static void execute_offense(MicroDirection micro) throws GameActionException {
+        Debug.addIndicatorString(Debug.MICRO,
+                String.format("swing%.1fatt%.1f", micro.bestSwingScore, micro.bestAttackScore));
         if (micro.bestToSwing) {
             if (rc.canMopSwing(micro.bestSwingDir)) {
                 rc.mopSwing(micro.bestSwingDir);
@@ -210,7 +212,7 @@ public class Mopper extends Attacker {
             if (rc.isActionReady()) {
                 Direction swingDir = Direction.WEST;
                 for (int i = 4; --i >= 0;) {
-                    if (swingScore[i] / 2.0 > bestSwingScore) {
+                    if (swingScore[i] > bestSwingScore) {
                         bestSwingScore = swingScore[i];
                         bestSwingDir = swingDir;
                     }
@@ -235,8 +237,7 @@ public class Mopper extends Attacker {
                 if (bestOffenseScore - paintCost != other.bestOffenseScore - other.paintCost)
                     return bestOffenseScore - paintCost > other.bestOffenseScore - other.paintCost;
             }  else {
-                if (paintCost != other.paintCost) return paintCost < other.paintCost;
-                if (minDistanceToEnemy != other.minDistanceToEnemy) return minDistanceToEnemy < other.minDistanceToEnemy;
+                return paintCost + Math.sqrt(minDistanceToEnemy) < other.paintCost + Math.sqrt(minDistanceToEnemy);
             }
             return false;
         }

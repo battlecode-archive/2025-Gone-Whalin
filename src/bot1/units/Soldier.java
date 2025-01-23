@@ -13,6 +13,14 @@ public class Soldier extends Attacker {
     public static boolean shouldStepAttack;
     private static MicroDirection bestMicro;
 
+    public static boolean init() throws GameActionException {
+        if (Attacker.init())
+            return true;
+        if (rc.getRoundNum() <= 5)
+            state = STATE_RUSHING;
+        return false;
+    }
+
     public static boolean play() throws GameActionException {
         if (Attacker.play())
             return true;
@@ -192,7 +200,7 @@ public class Soldier extends Attacker {
                     tryPatternAndCheckShouldStop(ruinLoc, GameConstants.MONEY_TOWER_PATTERN);
                     continue;
                 }
-                // don't reprocess a ruin within 50 rounds, we probably can't do anything anyways
+                // don't reprocess a ruin within 50 rounds, we probably can't do anything anyway
                 if (lastProcessedRound < 0 || lastProcessedRound < rc.getRoundNum() - 50) {
                     Debug.addIndicatorString(Debug.MICRO, "set" + ruinLoc);
                     ruinTarget = ruinLoc;
@@ -225,11 +233,6 @@ public class Soldier extends Attacker {
                 ruinTarget = null;
                 return false;
             }
-            if (rc.canCompleteTowerPattern(UnitType.LEVEL_ONE_MONEY_TOWER, ruinTarget)) {
-                rc.completeTowerPattern(UnitType.LEVEL_ONE_MONEY_TOWER, ruinTarget);
-                ruinTarget = null;
-                return false;
-            }
         } else {
             PathFinder.move(ruinTarget);
             if (tryPatternAndCheckShouldStop(ruinTarget, GameConstants.MONEY_TOWER_PATTERN)) {
@@ -247,6 +250,20 @@ public class Soldier extends Attacker {
             return false;
         if (rc.getPaint() < 10)
             return true;
+
+        RobotInfo tower = null;
+        if (rc.canSenseRobotAtLocation(center)) {
+            tower = rc.senseRobotAtLocation(center);
+            if (!tower.type.isTowerType())
+                tower = null;
+        }
+        if (tower != null) {
+            if (tower.team == oppTeam)
+                return true;
+            // for level > 1 tower, they should never deconstruct so no need to paint them
+            if (tower.type.level > 1)
+                return true;
+        }
 
         MapLocation loc2paint = null;
         boolean useSecondaryColor = false;
@@ -295,7 +312,6 @@ public class Soldier extends Attacker {
         }
         if (enemyPaintCnt > 0 && myPaintCnt > 0) {
             // it's a contested ruin, no need to continue painting
-            // TODO call mopper / splasher to clear enemy paint
             return true;
         }
         if (state == STATE_RUSHING && myPaintCnt > 0) {
@@ -309,10 +325,34 @@ public class Soldier extends Attacker {
                 return true;
             }
             return enemyPaintCnt > 0;
-        } else {
-            // if enemy has painted the whole pattern, we can't do anything
-            // or if we have painted the whole thing, there's nothing to do
-            return enemyPaintCnt >= 24 || myPaintCnt >= 24;
         }
+        // if enemy has painted the whole pattern, we can't do anything
+        if (enemyPaintCnt >= 24)
+            return true;
+        // if a tower is built and paint is good, nothing to do
+        if (myPaintCnt >= 24 && tower != null)
+            return true;
+        // build the relevant tower
+        switch (pattern) {
+            case GameConstants.MONEY_TOWER_PATTERN:
+                if (rc.canCompleteTowerPattern(UnitType.LEVEL_ONE_MONEY_TOWER, ruinTarget)) {
+                    rc.completeTowerPattern(UnitType.LEVEL_ONE_MONEY_TOWER, ruinTarget);
+                    return true;
+                }
+                break;
+            case GameConstants.DEFENSE_TOWER_PATTERN:
+                if (rc.canCompleteTowerPattern(UnitType.LEVEL_ONE_DEFENSE_TOWER, ruinTarget)) {
+                    rc.completeTowerPattern(UnitType.LEVEL_THREE_DEFENSE_TOWER, ruinTarget);
+                    return true;
+                }
+                break;
+            case GameConstants.PAINT_TOWER_PATTERN:
+                if (rc.canCompleteTowerPattern(UnitType.LEVEL_ONE_PAINT_TOWER, ruinTarget)) {
+                    rc.completeTowerPattern(UnitType.LEVEL_ONE_PAINT_TOWER, ruinTarget);
+                    return true;
+                }
+                break;
+        }
+        return false;
     }
 }
