@@ -54,9 +54,9 @@ public class Explorer extends RobotPlayer {
          * */
         if (exploreLoc != null && rc.canSenseLocation(exploreLoc)) exploreLoc = null;
         checkExploreLoc();
-        if (exploreLoc == null){
-            getEmergencyTargetClose(10);
-        }
+//        if (exploreLoc == null){
+//            getEmergencyTargetClose(10);
+//        }
         if (exploreLoc == null){
             getEmergencyTarget(10);
         }
