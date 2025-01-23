@@ -5,6 +5,9 @@ import bot1.Cache;
 import bot1.Comms;
 import bot1.MapRecorder;
 import bot1.Util;
+import bot1.fast.FastMath;
+
+import java.io.PipedOutputStream;
 
 public class Tower extends Unit {
     public static boolean canProvidePaint = false;
@@ -38,7 +41,11 @@ public class Tower extends Unit {
             tryBuildToward(UnitType.MOPPER, Cache.nearbyEnemies[0].location);
         }
         if (rc.isActionReady() && rc.getMoney() >= UnitType.SOLDIER.moneyCost + 1500) {
-            tryBuildToward(UnitType.SOLDIER, MapRecorder.getSymmetricLoc(rc.getLocation()));
+            if (FastMath.fakefloat() < 0.5) {
+                tryBuildToward(UnitType.SOLDIER, MapRecorder.getSymmetricLoc(rc.getLocation()));
+            } else {
+                tryBuildToward(UnitType.MOPPER, MapRecorder.getSymmetricLoc(rc.getLocation()));
+            }
         }
         return false;
     }

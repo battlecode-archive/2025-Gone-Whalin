@@ -2,10 +2,14 @@ package bot1.units;
 
 import battlecode.common.*;
 import bot1.*;
+import bot1.pathing.BFS20;
 import bot1.pathing.PathFinder;
+
+import java.nio.file.Path;
 
 public class Mopper extends Attacker {
     private static MicroDirection[] micros;
+    private static boolean hasRushed = false;
 
     public static boolean play() throws GameActionException {
         if (Attacker.play())
@@ -16,24 +20,48 @@ public class Mopper extends Attacker {
         }
         if (returnHome())
             return true;
+        tryErase();
+        MapLocation target = MapRecorder.getSymmetricLoc(mySpawnRuin);
+        if (rc.canSenseLocation(target) && rc.senseMapInfo(target).hasRuin()
+                && (!rc.canSenseRobotAtLocation(target) || rc.senseRobotAtLocation(target).team == myTeam)) {
+            hasRushed = true;
+        }
+        if (hasRushed) {
+            explore();
+        } else {
+            PathFinder.move(target);
+        }
+        return false;
+    }
 
-        MapLocation closestFriend = null;
-        for (int i = Cache.nearbyFriends.length; --i >= 0;) {
-            RobotInfo r = Cache.nearbyFriends[i];
-            if (r.type == UnitType.SOLDIER && r.paintAmount > 100) {
-                if (closestFriend == null ||
-                        rc.getLocation().distanceSquaredTo(closestFriend) > rc.getLocation().distanceSquaredTo(r.location)) {
-                    closestFriend = r.location;
+    private static void tryErase() throws GameActionException {
+        if (!rc.isActionReady())
+            return;
+        MapInfo[] infos = rc.senseNearbyMapInfos(-1);
+        MapLocation bestTarget = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (int i = infos.length; --i >= 0;) {
+            MapInfo info = infos[i];
+            if (info.getPaint().isEnemy()) {
+                if (rc.canAttack(info.getMapLocation())) {
+                    rc.attack(info.getMapLocation());
+                    return;
+                }
+                if (!rc.isMovementReady())
+                    return;
+                double dis = BFS20.getDis(info.getMapLocation());
+                if (dis < bestDistance) {
+                    bestDistance = dis;
+                    bestTarget = info.getMapLocation();
                 }
             }
         }
-        if (closestFriend != null) {
-            Debug.addIndicatorString(Debug.INFO, "follow" + closestFriend);
-            PathFinder.move(closestFriend.add(closestFriend.directionTo(rc.getLocation())));
-        } else {
-            explore();
+        if (bestDistance < 50) {
+            PathFinder.move(bestTarget);
+            if (rc.canAttack(bestTarget)) {
+                rc.attack(bestTarget);
+            }
         }
-        return false;
     }
 
     private static boolean micro() throws GameActionException {
@@ -109,6 +137,12 @@ public class Mopper extends Attacker {
         for (int i = 0; i < 8; ++i) {
             canBeAttacked |= micros[i].canBeAttacked;
             if (micros[i].isBetterThan(micro)) micro = micros[i];
+        }
+        if (micro.dir.equals(Direction.CENTER) && micro.bestOffenseScore <= 0) {
+            for (int i = 8; --i >= 0;) {
+                Cache.directionPaintCost[i] += micros[i].canBeAttacked * 100;
+            }
+            return false;
         }
         if (micro.dir != Direction.CENTER) {
             rc.move(micro.dir);

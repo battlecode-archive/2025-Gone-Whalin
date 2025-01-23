@@ -47,5 +47,8 @@ public class Cache extends RobotPlayer {
                     minMoveableCost = Math.min(minMoveableCost, directionPaintCost[i]);
             }
         }
+        if (minMoveableCost != 0x3f3f3f3f) {
+            minMoveableCost = 0;
+        }
     }
 }

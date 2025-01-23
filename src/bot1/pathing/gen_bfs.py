@@ -282,7 +282,7 @@ public class BFS{rad} extends RobotPlayer {{
     public static double currDist;
 
     public static Direction direction(double dist) {{
-        if (dist==Double.POSITIVE_INFINITY) {{
+        if (dist==Double.POSITIVE_INFINITY || dist < 0) {{
             return null;
         }}
         return DIRECTIONS[(int)(dist * 16 % 16)];

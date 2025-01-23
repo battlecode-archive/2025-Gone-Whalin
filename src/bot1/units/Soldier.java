@@ -34,6 +34,7 @@ public class Soldier extends Attacker {
             return true;
 
         explore();
+        tryPaint();
         return false;
     }
 
@@ -55,11 +56,29 @@ public class Soldier extends Attacker {
             rc.attack(rc.getLocation());
         }
         if (state == STATE_DEFAULT) {
+            if (Cache.nearbyMyPaintCnt == 0 && rc.getPaint() > 100 && rc.canAttack(rc.getLocation())) {
+                rc.attack(rc.getLocation());
+            }
+            if (rc.getNumberTowers() > 5 && rc.getID() % 2 == 0)
+                state = STATE_RUSHING;
             return false;
         }
         PathFinder.move(target);
         Debug.addIndicatorString(Debug.INFO, "rushing");
         return true;
+    }
+
+    private static void tryPaint() throws GameActionException {
+        if (rc.getRoundNum() < 100 || rc.getNumberTowers() < 4 || !rc.isActionReady())
+            return;
+        MapInfo[] infos = rc.senseNearbyMapInfos(myType.actionRadiusSquared);
+        for (int i = infos.length; --i >= 0;) {
+            MapInfo info = infos[i];
+            if (info.getPaint() == PaintType.EMPTY && rc.canAttack(info.getMapLocation())) {
+                rc.attack(info.getMapLocation());
+                return;
+            }
+        }
     }
 
     public static boolean micro() throws GameActionException {
