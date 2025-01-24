@@ -54,9 +54,6 @@ public class Soldier extends Attacker {
             }
         }
         if (state == STATE_DEFAULT) {
-            if (Cache.nearbyMyPaintCnt == 0 && rc.getPaint() > 100 && rc.canAttack(rc.getLocation())) {
-                rc.attack(rc.getLocation());
-            }
             return false;
         }
         PathFinder.move(target);
@@ -267,26 +264,21 @@ public class Soldier extends Attacker {
             return false;
         }
 
+        if (tryPatternAndCheckShouldStop(ruinTarget, GameConstants.MONEY_TOWER_PATTERN)) {
+            ruinTarget = null;
+            return false;
+        }
         if (rc.getLocation().isAdjacentTo(ruinTarget)) {
-            if (tryPatternAndCheckShouldStop(ruinTarget, GameConstants.MONEY_TOWER_PATTERN)) {
-                ruinTarget = null;
-                return false;
-            }
             Direction dir2target = rc.getLocation().directionTo(ruinTarget);
             tryMove(dir2target.rotateLeft());
             tryMove(dir2target.rotateRight());
-            if (tryPatternAndCheckShouldStop(ruinTarget, GameConstants.MONEY_TOWER_PATTERN)) {
-                ruinTarget = null;
-                return false;
-            }
         } else {
             PathFinder.move(ruinTarget);
-            if (tryPatternAndCheckShouldStop(ruinTarget, GameConstants.MONEY_TOWER_PATTERN)) {
-                ruinTarget = null;
-                return false;
-            }
         }
-
+        if (tryPatternAndCheckShouldStop(ruinTarget, GameConstants.MONEY_TOWER_PATTERN)) {
+            ruinTarget = null;
+            return false;
+        }
         return false;
     }
 
@@ -306,8 +298,8 @@ public class Soldier extends Attacker {
         if (tower != null) {
             if (tower.team == oppTeam)
                 return true;
-            // for level > 1 tower, they should never deconstruct so no need to paint them
-            if (tower.type.level > 1)
+            // for level > 1 tower, they should never deconstruct so no need to paint them early
+            if (tower.type.level > 1 && rc.getRoundNum() < 100)
                 return true;
         }
 
