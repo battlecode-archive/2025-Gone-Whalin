@@ -11,6 +11,7 @@ public class Cache extends RobotPlayer {
     public static int minMoveableCost;
     public static int nearbyMyPaintCnt = 0;
     public static boolean[] canMove;
+    public static RobotInfo defenseTower = null;
 
     public static void update() throws GameActionException {
         nearbyEnemies = rc.senseNearbyRobots(-1, oppTeam);
@@ -19,6 +20,8 @@ public class Cache extends RobotPlayer {
         nearbyMyPaintCnt = 0;
 
         for (int i = nearbyRuins.length; --i >= 0; ) {
+            if (nearbyRuins[i].equals(defenseTower.location))
+                defenseTower = null;
             if (myType.isRobotType() && rc.canSenseRobotAtLocation(nearbyRuins[i])) {
                 RobotInfo tower = rc.senseRobotAtLocation(nearbyRuins[i]);
                 if (tower.team == myTeam &&
@@ -26,6 +29,9 @@ public class Cache extends RobotPlayer {
                     Attacker.addPaintTower(nearbyRuins[i]);
                 if (tower.team == myTeam)
                     Attacker.contestedRuins.remove(nearbyRuins[i]);
+                if (tower.team == oppTeam && tower.type.getBaseType() == UnitType.LEVEL_ONE_DEFENSE_TOWER) {
+                    defenseTower = tower;
+                }
             }
             Unit.knownRuins.add(nearbyRuins[i]);
         }
@@ -45,6 +51,14 @@ public class Cache extends RobotPlayer {
                 }
                 canMove[dir.ordinal()] = true;
                 MapLocation loc = rc.adjacentLocation(dir);
+
+                if (defenseTower != null) {
+                    int dis = loc.distanceSquaredTo(defenseTower.getLocation());
+                    if (dis == 13 || dis == 16) {
+                        canMove[dir.ordinal()] = false;
+                    }
+                }
+
                 for (int j = nearbyEnemies.length; --j >= 0;) {
                     RobotInfo enemy = nearbyEnemies[j];
                     if (enemy.type == UnitType.MOPPER) {
@@ -54,6 +68,10 @@ public class Cache extends RobotPlayer {
                             } else {
                                 directionPaintCost[dir.ordinal()] += 2;
                             }
+                        }
+                    } else if (enemy.type.isTowerType() && myType == UnitType.SPLASHER) {
+                        if (loc.isWithinDistanceSquared(enemy.location, enemy.type.actionRadiusSquared)) {
+                            canMove[dir.ordinal()] = false;
                         }
                     }
                 }

@@ -168,7 +168,7 @@ public class Mopper extends Attacker {
             this.loc = rc.getLocation().add(dir);
             swingScore = new double[4];
             paintCost = getEffectivePaintCost(Cache.directionPaintCost[dir.ordinal()]);
-            if (dir == Direction.CENTER || rc.canMove(dir)) {
+            if (dir == Direction.CENTER || (rc.canMove(dir) && Cache.canMove[dir.ordinal()])) {
                 canMove = 1;
             }
         }
