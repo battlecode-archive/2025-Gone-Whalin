@@ -2,8 +2,10 @@ package bot1.units;
 
 import battlecode.common.*;
 import bot1.*;
+import bot1.fast.FastIterableLocSet;
 import bot1.fast.FastLocIntMap;
 import bot1.pathing.PathFinder;
+
 
 public class Soldier extends Attacker {
     private static final int STATE_DEFAULT = 1;
@@ -62,7 +64,13 @@ public class Soldier extends Attacker {
     }
 
     private static void tryPaint() throws GameActionException {
-        if (rc.getRoundNum() < 100 || rc.getNumberTowers() < 4 || !rc.isActionReady())
+        int roundLimit = 100;
+        if (H * W >= 2500)
+            roundLimit = 300;
+        else if (H * W >= 1600)
+            roundLimit = 200;
+
+        if (rc.getRoundNum() < roundLimit || rc.getNumberTowers() < 4 || !rc.isActionReady())
             return;
         MapInfo[] infos = rc.senseNearbyMapInfos(myType.actionRadiusSquared);
         for (int i = infos.length; --i >= 0;) {
@@ -228,7 +236,7 @@ public class Soldier extends Attacker {
         }
     }
 
-    private static FastLocIntMap ruinToProcessedRoundDivTen = new FastLocIntMap();
+    public static FastLocIntMap ruinToProcessedRoundDivTen = new FastLocIntMap();
     private static MapLocation ruinTarget = null;
     private static boolean tryRuin() throws GameActionException {
         // TODO we need to make sure that each ruin has at least one of our paint on it
@@ -296,8 +304,10 @@ public class Soldier extends Attacker {
                 tower = null;
         }
         if (tower != null) {
-            if (tower.team == oppTeam)
+            if (tower.team == oppTeam) {
+                contestedRuins.add(center);
                 return true;
+            }
             // for level > 1 tower, they should never deconstruct so no need to paint them early
             if (tower.type.level > 1 && rc.getRoundNum() < 100)
                 return true;
@@ -349,8 +359,11 @@ public class Soldier extends Attacker {
             }
         }
         if (enemyPaintCnt > 0 && myPaintCnt > 0) {
-            // it's a contested ruin, no need to continue painting
-            return true;
+            contestedRuins.add(center);
+            // it's a contested ruin, no need to continue painting in the first few rounds
+            if (loc2paint == null || rc.getRoundNum() < 100) {
+                return true;
+            }
         }
         if (state == STATE_RUSHING && myPaintCnt > 0) {
             return true;
@@ -358,15 +371,19 @@ public class Soldier extends Attacker {
         if (loc2paint != null) {
             rc.attack(loc2paint, useSecondaryColor);
             if (rc.getPaint() < 5 * (24 - myPaintCnt)) {
-                // we can't finish this, quit now
-                // TODO maybe count on teammate
+                // cannot finish this, fill paint and come back again
+                contestedRuins.add(center);
+                contestRuinTarget = center;
+                needReturnHome = true;
                 return true;
             }
             return enemyPaintCnt > 0;
         }
         // if enemy has painted the whole pattern, we can't do anything
-        if (enemyPaintCnt >= 24)
+        if (enemyPaintCnt >= 24) {
+            contestedRuins.add(center);
             return true;
+        }
         // if a tower is built and paint is good, nothing to do
         if (myPaintCnt >= 24 && tower != null)
             return true;

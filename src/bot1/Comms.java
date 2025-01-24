@@ -4,6 +4,9 @@ package bot1;
 
 import battlecode.common.*;
 import bot1.units.Attacker;
+import bot1.units.Soldier;
+import bot1.units.Tower;
+import bot1.units.Unit;
 
 public class Comms extends RobotPlayer {
     public static int lastMessageCnt = 0;
@@ -20,11 +23,21 @@ public class Comms extends RobotPlayer {
         lastMessageCnt = messages.length;
     }
 
-    public static void onTowerHeartbeat(int senderID, int sym, int loc, int isRespawn, int isPaintTower) throws GameActionException {
+    public static void onTowerHeartbeat(int senderID, int sym, int loc, int isRespawn, int isPaintTower, int target) throws GameActionException {
+        Debug.addIndicatorString("tmsg"+target);
         MapRecorder.eliminateSym(sym, null);
         MapLocation location = Util.int2loc(loc);
         if (myType.isTowerType()) {
-
+            // relay and record the target if in range
+            MapLocation targetLoc = Util.int2loc(target);
+            if (targetLoc != null && !targetLoc.equals(rc.getLocation()) && rc.getLocation().isWithinDistanceSquared(targetLoc, GameConstants.BROADCAST_RADIUS_SQUARED)) {
+                Unit.knownRuins.add(targetLoc);
+            }
+            MapLocation towerLoc = Util.int2loc(loc);
+            if (towerLoc != null && rc.getLocation().isWithinDistanceSquared(towerLoc, GameConstants.BROADCAST_RADIUS_SQUARED)) {
+                Tower.ruin2round.set(towerLoc, rc.getRoundNum());
+                Unit.knownRuins.add(towerLoc);
+            }
         } else {
             if (isRespawn != 0) {
                 Attacker.rebuildLocation = location;
@@ -34,37 +47,52 @@ public class Comms extends RobotPlayer {
             } else {
                 Attacker.removePaintTower(location);
             }
+            MapLocation targetLoc = Util.int2loc(target);
+            if (targetLoc != null) {
+                Attacker.contestRuinTarget = targetLoc;
+                Attacker.contestedRuins.add(targetLoc);
+                if (myType == UnitType.SOLDIER) {
+                    Soldier.ruinToProcessedRoundDivTen.remove(targetLoc);
+                }
+            }
         }
     }
 
-    public static void onRobotHeartbeat(int senderID, int sym) throws GameActionException {
+    public static void onRobotHeartbeat(int senderID, int sym, int target) throws GameActionException {
+        // receiver must be a tower
         MapRecorder.eliminateSym(sym, null);
+        MapLocation targetLoc = Util.int2loc(target);
+        if (targetLoc != null && rc.getLocation().isWithinDistanceSquared(targetLoc, GameConstants.BROADCAST_RADIUS_SQUARED)) {
+            Unit.knownRuins.add(targetLoc);
+        }
     }
 
     public static void _parse_message(Message message) throws GameActionException {
         int message_bytes = message.getBytes();
-        switch ((message_bytes & 0b11110000000000000000000000000000) >> 28) {
+        switch ((message_bytes & 0b11100000000000000000000000000000) >> 29) {
         case 1:
             onTowerHeartbeat(
                 message.getSenderID(),
-                (message_bytes & 0b00001110000000000000000000000000) >> 25,
-                (message_bytes & 0b00000001111111111110000000000000) >> 13,
+                (message_bytes & 0b00011100000000000000000000000000) >> 26,
+                (message_bytes & 0b00000011111111111100000000000000) >> 14,
+                (message_bytes & 0b00000000000000000010000000000000) >> 13,
                 (message_bytes & 0b00000000000000000001000000000000) >> 12,
-                (message_bytes & 0b00000000000000000000100000000000) >> 11
+                (message_bytes & 0b00000000000000000000111111111111) >> 0
             );
              break;
         case 2:
             onRobotHeartbeat(
                 message.getSenderID(),
-                (message_bytes & 0b00001110000000000000000000000000) >> 25
+                (message_bytes & 0b00011100000000000000000000000000) >> 26,
+                (message_bytes & 0b00000011111111111100000000000000) >> 14
             );
              break;
         }
     }
 
 
-    public static int sendTowerHeartbeat(MapLocation send_loc, int sym, int loc, int isRespawn, int isPaintTower) throws GameActionException {
-        int encoded = (1 << 28) | (sym << 25) | (loc << 13) | (isRespawn << 12) | (isPaintTower << 11);
+    public static int sendTowerHeartbeat(MapLocation send_loc, int sym, int loc, int isRespawn, int isPaintTower, int target) throws GameActionException {
+        int encoded = (1 << 29) | (sym << 26) | (loc << 14) | (isRespawn << 13) | (isPaintTower << 12) | (target << 0);
         if (send_loc == null) {
             if (rc.canBroadcastMessage()) {
                 rc.broadcastMessage(encoded);
@@ -80,8 +108,8 @@ public class Comms extends RobotPlayer {
 
     }
 
-    public static int sendRobotHeartbeat(MapLocation send_loc, int sym) throws GameActionException {
-        int encoded = (2 << 28) | (sym << 25);
+    public static int sendRobotHeartbeat(MapLocation send_loc, int sym, int target) throws GameActionException {
+        int encoded = (2 << 29) | (sym << 26) | (target << 14);
         if (send_loc == null) {
             if (rc.canBroadcastMessage()) {
                 rc.broadcastMessage(encoded);

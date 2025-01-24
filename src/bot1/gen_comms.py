@@ -13,14 +13,16 @@ SCHEMA = {
         'loc': 12,
         'isRespawn': 1,
         'isPaintTower': 1,
+        'target': 12,
     },
     # robot -> tower
     'RobotHeartbeat': {
         "sym": 3,
+        'target': 12,
     },
 }
 
-type_bits = 4
+type_bits = 3
 type_bit_flag = '0b' + '1' * type_bits + '0' * (32 - type_bits)
 INDENT = "    "
 def indent(cnt):
@@ -69,9 +71,9 @@ def gen_write():
     public static int send{datatype}(MapLocation send_loc, {parameters}) throws GameActionException {{"""
         # Make parameters into one integer and broadcast
         message_bytes = f"""
-        int encoded = ({index} << 28)"""
+        int encoded = ({index} << {32 - type_bits})"""
 
-        current_bit_pos = 28
+        current_bit_pos = 32 - type_bits
         for var_name, size in SCHEMA[datatype].items():
             current_bit_pos -= size
             message_bytes += f""" | ({var_name} << {current_bit_pos})"""

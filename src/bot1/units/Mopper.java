@@ -21,16 +21,16 @@ public class Mopper extends Attacker {
         if (returnHome())
             return true;
         tryErase();
-        MapLocation target = MapRecorder.getSymmetricLoc(mySpawnRuin);
-        if (rc.canSenseLocation(target) && rc.senseMapInfo(target).hasRuin()
-                && (!rc.canSenseRobotAtLocation(target) || rc.senseRobotAtLocation(target).team == myTeam)) {
-            hasRushed = true;
-        }
-        if (hasRushed || rc.getID() % 2 == 0) {
-            explore();
-        } else {
-            PathFinder.move(target);
-        }
+//        MapLocation target = MapRecorder.getSymmetricLoc(mySpawnRuin);
+//        if (rc.canSenseLocation(target) && rc.senseMapInfo(target).hasRuin()
+//                && (!rc.canSenseRobotAtLocation(target) || rc.senseRobotAtLocation(target).team == myTeam)) {
+//            hasRushed = true;
+//        }
+//        if (hasRushed || rc.getID() % 2 == 0) {
+        explore();
+//        } else {
+//            PathFinder.move(target);
+//        }
         return false;
     }
 

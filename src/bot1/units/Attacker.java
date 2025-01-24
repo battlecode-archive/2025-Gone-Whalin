@@ -7,6 +7,8 @@ import bot1.pathing.PathFinder;
 
 public class Attacker extends Unit {
     public static MapLocation mySpawnRuin = null;
+    public static MapLocation contestRuinTarget;
+    public static FastIterableLocSet contestedRuins = new FastIterableLocSet(5);
 
     public static boolean init() throws GameActionException {
         if (Unit.init())
@@ -49,18 +51,37 @@ public class Attacker extends Unit {
     }
 
     public static void explore() throws GameActionException {
+        if (contestRuinTarget != null) {
+            if (rc.canSenseRobotAtLocation(contestRuinTarget) || rc.getLocation().isAdjacentTo(contestRuinTarget)) {
+                contestRuinTarget = null;
+            } else {
+                PathFinder.move(contestRuinTarget);
+            }
+        }
+//        if (contestRuinTarget == null) {
+//            contestedRuins.updateIterable();
+//            for (int i = contestedRuins.size; --i >= 0;) {
+//                MapLocation loc = contestedRuins.locs[i];
+//                if (contestRuinTarget == null || rc.getLocation().distanceSquaredTo(contestRuinTarget) > rc.getLocation().distanceSquaredTo(loc)) {
+//                    contestRuinTarget = loc;
+//                }
+//            }
+//        }
+        Debug.addIndicatorString(Debug.INFO, "ruint" + contestRuinTarget);
         MapLocation target = Explorer.getExploreTarget();
         PathFinder.move(target);
     }
 
     public static FastIterableLocSet paintLocations = new FastIterableLocSet(5);
     public static MapLocation homeTarget = null;
+    public static boolean needReturnHome = false;
     public static boolean returnHome() throws GameActionException {
         if (homeTarget != null && rc.getPaint() > myType.paintCapacity * 3 / 4) {
+            needReturnHome = false;
             homeTarget = null;
             return false;
         }
-        if (homeTarget == null && rc.getPaint() < myType.paintCapacity / 3) {
+        if (homeTarget == null && (rc.getPaint() < myType.paintCapacity / 3 || needReturnHome)) {
             if (paintLocations.size > 0) {
                 paintLocations.updateIterable();
                 int bestDis = Integer.MAX_VALUE;
@@ -71,6 +92,7 @@ public class Attacker extends Unit {
                         homeTarget = paintLocations.locs[i];
                     }
                 }
+                needReturnHome = false;
             } else {
                 Debug.addIndicatorString(Debug.INFO, "nohome");
                 PathFinder.move(Explorer.getAnyExploreTarget(10));
@@ -140,12 +162,25 @@ public class Attacker extends Unit {
         if (Unit.endTurn())
             return true;
 
+        MapLocation loc2send = null;
         for (int i = Cache.nearbyRuins.length; --i >= 0;) {
             MapLocation loc = Cache.nearbyRuins[i];
             if (rc.canSenseRobotAtLocation(loc) && rc.canSendMessage(loc)) {
-                Comms.sendRobotHeartbeat(Cache.nearbyRuins[i], MapRecorder.symmetry);
-                return false;
+                loc2send = loc;
+                break;
             }
+        }
+        if (loc2send != null) {
+            MapLocation ruin2send = null;
+            contestedRuins.updateIterable();
+            for (int i = contestedRuins.size; --i >= 0;) {
+                MapLocation loc = contestedRuins.locs[i];
+                if (!loc.equals(loc2send) && loc.isWithinDistanceSquared(loc2send, GameConstants.BROADCAST_RADIUS_SQUARED)) {
+                    ruin2send = loc;
+                    break;
+                }
+            }
+            Comms.sendRobotHeartbeat(loc2send, MapRecorder.symmetry, Util.loc2int(ruin2send));
         }
         return false;
     }

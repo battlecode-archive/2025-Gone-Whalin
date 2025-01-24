@@ -2,9 +2,11 @@ package bot1.units;
 
 import battlecode.common.*;
 import bot1.*;
+import bot1.fast.FastIterableLocSet;
 import bot1.pathing.*;
 
 public class Unit extends RobotPlayer {
+    public static FastIterableLocSet knownRuins = new FastIterableLocSet(10);
     // all returns mean to exit immediately
 
     public static boolean init() throws GameActionException {

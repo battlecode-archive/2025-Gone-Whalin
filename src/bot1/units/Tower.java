@@ -1,10 +1,8 @@
 package bot1.units;
 
 import battlecode.common.*;
-import bot1.Cache;
-import bot1.Comms;
-import bot1.MapRecorder;
-import bot1.Util;
+import bot1.*;
+import bot1.fast.FastLocIntMap;
 import bot1.fast.FastMath;
 
 import java.io.PipedOutputStream;
@@ -12,6 +10,8 @@ import java.io.PipedOutputStream;
 public class Tower extends Unit {
     public static boolean canProvidePaint = false;
     private static boolean shouldRespawn = false;
+    public static FastLocIntMap ruin2round = new FastLocIntMap();
+    public static MapLocation target = null;
 
     public static boolean initTurn() throws GameActionException {
         if (Unit.initTurn())
@@ -28,6 +28,19 @@ public class Tower extends Unit {
             case LEVEL_THREE_DEFENSE_TOWER -> false;
             default -> false;
         };
+        if (target != null && ruin2round.getVal(target) >= rc.getRoundNum() - 5) {
+            target = null;
+        }
+        if (target == null) {
+            Unit.knownRuins.updateIterable();
+            for (int i = Unit.knownRuins.size; --i>=0;) {
+                MapLocation loc = Unit.knownRuins.locs[i];
+                if (!loc.equals(rc.getLocation()) && ruin2round.getVal(loc) < rc.getRoundNum() - 5) {
+                    target = loc;
+                }
+            }
+        }
+        Debug.addIndicatorString(Debug.INFO, "target"+target);
         return false;
     }
 
@@ -108,15 +121,13 @@ public class Tower extends Unit {
         }
 
         Comms.sendTowerHeartbeat(null, MapRecorder.symmetry, Util.loc2int(rc.getLocation()),
-                shouldRespawn? 1 : 0, canProvidePaint? 1 : 0);
+                shouldRespawn? 1 : 0, canProvidePaint? 1 : 0, Util.loc2int(target));
         int messsagesSent = 0;
         for (int i = Cache.nearbyFriends.length; --i >= 0;) {
-            if (Cache.nearbyFriends[i].type.isRobotType()) {
-                if (rc.canSendMessage(Cache.nearbyFriends[i].location)) {
-                    messsagesSent += Comms.sendTowerHeartbeat(Cache.nearbyFriends[i].location,
-                            MapRecorder.symmetry, Util.loc2int(rc.getLocation()),
-                            shouldRespawn? 1 : 0, canProvidePaint? 1 : 0);
-                }
+            if (rc.canSendMessage(Cache.nearbyFriends[i].location)) {
+                messsagesSent += Comms.sendTowerHeartbeat(Cache.nearbyFriends[i].location,
+                        MapRecorder.symmetry, Util.loc2int(rc.getLocation()),
+                        shouldRespawn? 1 : 0, canProvidePaint? 1 : 0, Util.loc2int(target));
             }
         }
         if (shouldRespawn && messsagesSent > 0)
