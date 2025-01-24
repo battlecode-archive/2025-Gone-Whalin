@@ -270,6 +270,27 @@ task verify(type: JavaExec) {
 def defaultClassLocation = sourceSets.main.output.classesDirs.getAsPath()
 def defaultReplay = 'matches/' + project.property('teamA') + '-vs-' + project.property('teamB') + '-on-' + project.property('maps') + '.bc25'
 
+task runDebug(type: JavaExec, dependsOn: 'build') {
+  group 'battlecode'
+  main = 'battlecode.server.Main'
+  classpath = project.sourceSets.main.runtimeClasspath
+  args = ['-c=-']
+  jvmArgs = [
+          '-agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=5005',
+          '-Dbc.server.mode=headless',
+          '-Dbc.server.map-path=maps',
+          '-Dbc.server.debug=false',
+          '-Dbc.server.robot-player-to-system-out=true',
+          '-Dbc.engine.debug-methods=true',
+          '-Dbc.game.team-a='+project.property('teamA'),
+          '-Dbc.game.team-b='+project.property('teamB'),
+          '-Dbc.game.team-a.url=' + (project.findProperty('classLocationA') ?: defaultClassLocation),
+          '-Dbc.game.team-b.url=' + (project.findProperty('classLocationB') ?: defaultClassLocation),
+          '-Dbc.game.maps='+project.property('maps'),
+          '-Dbc.server.save-file=' + (project.findProperty('replay') ?: defaultReplay),
+  ]
+}
+
 task run(type: JavaExec) {
   description 'Runs a match without starting the client.'
   group 'battlecode'
@@ -290,6 +311,7 @@ task run(type: JavaExec) {
     '-Dbc.server.map-path=maps',
     '-Dbc.server.robot-player-to-system-out=' + (project.findProperty('outputVerbose') ?: 'true'),
     '-Dbc.server.debug=false',
+    '-Dbc.engine.enable-profiler=' + (project.findProperty('enableProfiler') ?: 'false'),
     '-Dbc.engine.debug-methods=' + (project.findProperty('debug') ?: 'false'),
     '-Dbc.engine.show-indicators=' + (project.findProperty('showIndicators') ?: 'true'),
     '-Dbc.game.team-a=' + project.property('teamA'),
