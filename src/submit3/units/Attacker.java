@@ -1,0 +1,132 @@
+package submit3.units;
+
+import battlecode.common.*;
+import submit3.*;
+import submit3.fast.*;
+import submit3.pathing.PathFinder;
+
+public class Attacker extends Unit {
+    public static MapLocation mySpawnRuin = null;
+
+    public static boolean init() throws GameActionException {
+        if (Unit.init())
+            return true;
+
+        for (MapInfo info: rc.senseNearbyMapInfos(GameConstants.BUILD_ROBOT_RADIUS_SQUARED)) {
+            if(info.hasRuin())
+                mySpawnRuin = info.getMapLocation();
+        }
+        paintLocations.add(mySpawnRuin);
+        Debug.betterAssert(mySpawnRuin != null, "spawn ruin not set");
+        return false;
+    }
+
+    public static MapLocation rebuildLocation = null;
+    public static boolean play() throws GameActionException {
+        if (Unit.play())
+            return true;
+
+        if (rebuildLocation == null)
+            return false;
+        if (!rc.canSenseLocation(rebuildLocation) || rc.canSenseRobotAtLocation(rebuildLocation) || rc.getNumberTowers() == 25) {
+            rebuildLocation = null;
+            return false;
+        }
+        Debug.addIndicatorString(Debug.INFO, "rebuild"+rebuildLocation);
+        if (!rc.getLocation().isAdjacentTo(rebuildLocation)) {
+            PathFinder.move(rebuildLocation);
+        }
+        if (rc.canBuildRobot(UnitType.LEVEL_ONE_MONEY_TOWER, rebuildLocation)) {
+            rc.buildRobot(UnitType.LEVEL_ONE_MONEY_TOWER, rebuildLocation);
+            rebuildLocation = null;
+            return false;
+        }
+        return true;
+    }
+
+    public static void explore() throws GameActionException {
+        MapLocation target = Explorer.getExploreTarget();
+        PathFinder.move(target);
+    }
+
+    public static FastIterableLocSet paintLocations = new FastIterableLocSet(5);
+    public static MapLocation homeTarget = null;
+    public static boolean returnHome() throws GameActionException {
+        if (rc.getPaint() > myType.paintCapacity / 2) {
+            homeTarget = null;
+            return false;
+        }
+        if (homeTarget == null && paintLocations.size > 0) {
+            paintLocations.updateIterable();
+            int bestDis = Integer.MAX_VALUE;
+            for (int i = paintLocations.size; --i >= 0;) {
+                int dis = rc.getLocation().distanceSquaredTo(paintLocations.locs[i]);
+                if (dis < bestDis) {
+                    bestDis = dis;
+                    homeTarget = paintLocations.locs[i];
+                }
+            }
+        }
+        if (homeTarget == null) {
+            Debug.addIndicatorString(Debug.INFO, "nohome");
+            return false;
+        }
+        Debug.addIndicatorString(Debug.INFO, "home"+homeTarget);
+        if (rc.canSenseLocation(homeTarget)) {
+            RobotInfo tower = null;
+            if (rc.canSenseRobotAtLocation(homeTarget)) {
+                tower = rc.senseRobotAtLocation(homeTarget);
+            }
+            if (tower == null || !paintLocations.contains(homeTarget)) {
+                removePaintTower(homeTarget);
+                homeTarget = null;
+                return false;
+            }
+            if (rc.getLocation().isWithinDistanceSquared(homeTarget, 8)) {
+                int paintToGet = myType.paintCapacity - rc.getPaint();
+                boolean shouldGetPaint = tower.getPaintAmount() >= paintToGet;
+                if (tower.type.getBaseType() == UnitType.LEVEL_ONE_MONEY_TOWER && tower.paintAmount > 0)
+                    shouldGetPaint = true;
+                paintToGet = Math.min(paintToGet, tower.paintAmount);
+                if (shouldGetPaint) {
+                    if (!rc.getLocation().isAdjacentTo(homeTarget)) {
+                        PathFinder.move(homeTarget);
+                    }
+                    if (rc.canTransferPaint(homeTarget, -paintToGet)) {
+                        rc.transferPaint(homeTarget, -paintToGet);
+                    }
+                }
+            } else {
+                PathFinder.move(homeTarget);
+                return true;
+            }
+        } else {
+            PathFinder.move(homeTarget);
+            return true;
+        }
+        return false;
+    }
+
+    public static void addPaintTower(MapLocation loc) {
+        paintLocations.add(loc);
+    }
+
+    public static void removePaintTower(MapLocation loc) {
+        paintLocations.remove(loc);
+    }
+
+    public static boolean endTurn() throws GameActionException {
+        if (Unit.endTurn())
+            return true;
+
+        for (int i = Cache.nearbyFriends.length; --i >= 0;) {
+            if (Cache.nearbyFriends[i].type.isTowerType()) {
+                if (rc.canSendMessage(Cache.nearbyFriends[i].location)) {
+                    Comms.sendRobotHeartbeat(Cache.nearbyFriends[i].location, MapRecorder.symmetry);
+                    return false;
+                }
+            }
+        }
+        return false;
+    }
+}

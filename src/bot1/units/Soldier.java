@@ -16,7 +16,8 @@ public class Soldier extends Attacker {
     public static boolean init() throws GameActionException {
         if (Attacker.init())
             return true;
-        if (rc.getRoundNum() <= 5)
+        // if i dont know where to get paint, first priority should be to get paint
+        if (rc.getRoundNum() <= 5 && Attacker.paintLocations.size > 0)
             state = STATE_RUSHING;
         return false;
     }

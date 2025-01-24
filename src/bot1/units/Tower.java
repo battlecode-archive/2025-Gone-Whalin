@@ -41,10 +41,10 @@ public class Tower extends Unit {
             tryBuildToward(UnitType.MOPPER, Cache.nearbyEnemies[0].location);
         }
         if (rc.isActionReady() && rc.getMoney() >= UnitType.SOLDIER.moneyCost + 1500) {
-            if (FastMath.fakefloat() < 0.5) {
-                tryBuildToward(UnitType.SOLDIER, MapRecorder.getSymmetricLoc(rc.getLocation()));
-            } else {
+            if (rc.getRoundNum() > 50 && FastMath.fakefloat() < 0.25) {
                 tryBuildToward(UnitType.MOPPER, MapRecorder.getSymmetricLoc(rc.getLocation()));
+            } else {
+                tryBuildToward(UnitType.SOLDIER, MapRecorder.getSymmetricLoc(rc.getLocation()));
             }
         }
         return false;
@@ -108,16 +108,17 @@ public class Tower extends Unit {
 
         Comms.sendTowerHeartbeat(null, MapRecorder.symmetry, Util.loc2int(rc.getLocation()),
                 shouldRespawn? 1 : 0, canProvidePaint? 1 : 0);
+        int messsagesSent = 0;
         for (int i = Cache.nearbyFriends.length; --i >= 0;) {
             if (Cache.nearbyFriends[i].type.isRobotType()) {
                 if (rc.canSendMessage(Cache.nearbyFriends[i].location)) {
-                    Comms.sendTowerHeartbeat(Cache.nearbyFriends[i].location,
+                    messsagesSent += Comms.sendTowerHeartbeat(Cache.nearbyFriends[i].location,
                             MapRecorder.symmetry, Util.loc2int(rc.getLocation()),
                             shouldRespawn? 1 : 0, canProvidePaint? 1 : 0);
                 }
             }
         }
-        if (shouldRespawn)
+        if (shouldRespawn && messsagesSent > 0)
             rc.disintegrate();
         return false;
     }

@@ -31,7 +31,7 @@ def gen_reads():
     # parse_message function
     bits_so_far = 0
 
-    out+=f"""{indent(2)}switch (message_bytes & {type_bit_flag}) {{\n"""
+    out+=f"""{indent(2)}switch ((message_bytes & {type_bit_flag}) >> {32 - type_bits}) {{\n"""
     index = 0
     for message_type, message_content in SCHEMA.items():
         index += 1 # 1 starter, 0 means end of message
@@ -41,8 +41,8 @@ def gen_reads():
         vars = []
         for var_name, size in message_content.items():
             var_bit_flag = '0b' + '0' * (bits_so_far) + '1' * size + '0' * (32 - bits_so_far - size)
-            vars.append(f"""{indent(4)}message_bytes & {var_bit_flag}""")
             bits_so_far += size
+            vars.append(f"""{indent(4)}(message_bytes & {var_bit_flag}) >> {32 - bits_so_far}""")
         sep = ",\n"
         out+=f"""{indent(3)}on{message_type}(\n{indent(4)}message.getSenderID(),\n{sep.join(f'{var}' for var in vars)}\n{indent(3)});\n """
         out+=f"""{indent(3)}break;\n"""
@@ -66,7 +66,7 @@ def gen_write():
 # """
         # Add send function
         out += f"""
-    public static void send{datatype}(MapLocation send_loc, {parameters}) throws GameActionException {{"""
+    public static int send{datatype}(MapLocation send_loc, {parameters}) throws GameActionException {{"""
         # Make parameters into one integer and broadcast
         message_bytes = f"""
         int encoded = ({index} << 28)"""
@@ -83,12 +83,15 @@ def gen_write():
         if (send_loc == null) {{
             if (rc.canBroadcastMessage()) {{
                 rc.broadcastMessage(encoded);
+                return 1;
             }}
         }} else {{
             if (rc.canSendMessage(send_loc)) {{
                 rc.sendMessage(send_loc, encoded);
+                return 1;
             }}
         }}
+        return 0;
 """
 
         # Add closing parentheses
