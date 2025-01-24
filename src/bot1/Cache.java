@@ -1,6 +1,7 @@
 package bot1;
 
 import battlecode.common.*;
+import bot1.units.Attacker;
 
 public class Cache extends RobotPlayer {
     public static RobotInfo[] nearbyEnemies, nearbyFriends;
@@ -14,6 +15,17 @@ public class Cache extends RobotPlayer {
         nearbyFriends = rc.senseNearbyRobots(-1, myTeam);
         nearbyRuins = rc.senseNearbyRuins(-1);
         nearbyMyPaintCnt = 0;
+
+        if (myType.isRobotType()) {
+            for (int i = nearbyRuins.length; --i >= 0; ) {
+                if (rc.canSenseRobotAtLocation(nearbyRuins[i])) {
+                    RobotInfo tower = rc.senseRobotAtLocation(nearbyRuins[i]);
+                    if (tower.team == myTeam &&
+                            (tower.type.getBaseType() == UnitType.LEVEL_ONE_PAINT_TOWER || tower.type == UnitType.LEVEL_ONE_MONEY_TOWER))
+                        Attacker.addPaintTower(nearbyRuins[i]);
+                }
+            }
+        }
 
         // calculate the paint cost of each possible move
         // also check adjacent ally paint count to decide on filling this tile

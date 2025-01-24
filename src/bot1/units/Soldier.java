@@ -17,7 +17,7 @@ public class Soldier extends Attacker {
         if (Attacker.init())
             return true;
         // if i dont know where to get paint, first priority should be to get paint
-        if (rc.getRoundNum() <= 5 && Attacker.paintLocations.size > 0)
+        if (rc.getRoundNum() <= 5 && Attacker.paintLocations.size > 0 && H * W <= 1600)
             state = STATE_RUSHING;
         return false;
     }
@@ -53,15 +53,10 @@ public class Soldier extends Attacker {
                 state = STATE_DEFAULT;
             }
         }
-        if (Cache.nearbyMyPaintCnt == 0 && rc.getPaint() > 100 && rc.canAttack(rc.getLocation())) {
-            rc.attack(rc.getLocation());
-        }
         if (state == STATE_DEFAULT) {
             if (Cache.nearbyMyPaintCnt == 0 && rc.getPaint() > 100 && rc.canAttack(rc.getLocation())) {
                 rc.attack(rc.getLocation());
             }
-            if (rc.getNumberTowers() > 5 && rc.getID() % 2 == 0)
-                state = STATE_RUSHING;
             return false;
         }
         PathFinder.move(target);
@@ -136,13 +131,15 @@ public class Soldier extends Attacker {
         // TODO consider skipping micro stage when there is a giant wall separating us and enemy
         MicroDirection micro = micros[8];
         int canBeAttacked = 0;
+        int canDie = 0;
         for (int i = 0; i < 8; ++i) {
             canBeAttacked |= micros[i].canBeAttacked;
+            canDie |= micros[i].canDie;
             if (micros[i].isBetterThan(micro)) micro = micros[i];
         }
         if (canBeAttacked == 0)
             return null;
-        if (rc.getHealth() <= 30) {
+        if (canDie > 0) {
             for (int i = 8; --i >= 0;) {
                 Cache.directionPaintCost[i] += micros[i].canBeAttacked * 10;
             }
@@ -199,7 +196,7 @@ public class Soldier extends Attacker {
                     }
                     if (rc.isActionReady()) {
                         if (enemy.location.isWithinDistanceSquared(loc, myType.actionRadiusSquared)) {
-                            canAttack = 1;
+                            canAttack = Math.max(canAttack, 5000 - enemy.health);
                             if (enemy.health <= myType.attackStrength)
                                 canKill = 1;
                         }
@@ -298,7 +295,7 @@ public class Soldier extends Attacker {
         if (!rc.isActionReady())
             return false;
         if (rc.getPaint() < 10)
-            return true;
+            return false;
 
         RobotInfo tower = null;
         if (rc.canSenseRobotAtLocation(center)) {
@@ -388,18 +385,21 @@ public class Soldier extends Attacker {
             case GameConstants.MONEY_TOWER_PATTERN:
                 if (rc.canCompleteTowerPattern(UnitType.LEVEL_ONE_MONEY_TOWER, center)) {
                     rc.completeTowerPattern(UnitType.LEVEL_ONE_MONEY_TOWER, center);
+                    mySpawnRuin = center;
                     return true;
                 }
                 break;
             case GameConstants.DEFENSE_TOWER_PATTERN:
                 if (rc.canCompleteTowerPattern(UnitType.LEVEL_ONE_DEFENSE_TOWER, center)) {
                     rc.completeTowerPattern(UnitType.LEVEL_THREE_DEFENSE_TOWER, center);
+                    mySpawnRuin = center;
                     return true;
                 }
                 break;
             case GameConstants.PAINT_TOWER_PATTERN:
                 if (rc.canCompleteTowerPattern(UnitType.LEVEL_ONE_PAINT_TOWER, center)) {
                     rc.completeTowerPattern(UnitType.LEVEL_ONE_PAINT_TOWER, center);
+                    mySpawnRuin = center;
                     return true;
                 }
                 break;

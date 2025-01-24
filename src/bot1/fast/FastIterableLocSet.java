@@ -24,7 +24,7 @@ public class FastIterableLocSet {
         return "^" + (char)(loc.x) + (char)(loc.y);
     }
 
-    public void add(MapLocation loc) {
+    public boolean add(MapLocation loc) {
         String key = locToStr(loc);
         if (keys.indexOf(key) == -1) {
             if (size == maxlen) {
@@ -34,7 +34,9 @@ public class FastIterableLocSet {
             }
             keys.append(key);
             size++;
+            return true;
         }
+        return false;
     }
 
 //    public void add(int x, int y) {

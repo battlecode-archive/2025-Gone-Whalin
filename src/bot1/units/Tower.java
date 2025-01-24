@@ -36,11 +36,12 @@ public class Tower extends Unit {
             return true;
 
         tryAttack();
+        int buffer = 1000 + 250 * rc.getNumberTowers();
 
         if (Cache.nearbyEnemies.length > 0 && Cache.nearbyFriends.length <= 1 && rc.getMoney() >= UnitType.MOPPER.moneyCost + 1200) {
             tryBuildToward(UnitType.MOPPER, Cache.nearbyEnemies[0].location);
         }
-        if (rc.isActionReady() && rc.getMoney() >= UnitType.SOLDIER.moneyCost + 1500) {
+        if (rc.isActionReady() && rc.getMoney() >= UnitType.SOLDIER.moneyCost + buffer) {
             if (rc.getRoundNum() > 50 && FastMath.fakefloat() < 0.25) {
                 tryBuildToward(UnitType.MOPPER, MapRecorder.getSymmetricLoc(rc.getLocation()));
             } else {
