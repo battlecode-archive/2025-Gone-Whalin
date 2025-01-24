@@ -122,16 +122,8 @@ public class Soldier extends Attacker {
             if (ally.type == UnitType.SOLDIER) {
                 // when there are multiple soldier, synchronize their step attacks
                 shouldStepAttack = rc.getRoundNum() % 2 == 0;
+                break;
             }
-            micros[0].updateAlly(ally);
-            micros[1].updateAlly(ally);
-            micros[2].updateAlly(ally);
-            micros[3].updateAlly(ally);
-            micros[4].updateAlly(ally);
-            micros[5].updateAlly(ally);
-            micros[6].updateAlly(ally);
-            micros[7].updateAlly(ally);
-            micros[8].updateAlly(ally);
         }
         // TODO consider skipping micro stage when there is a giant wall separating us and enemy
         MicroDirection micro = micros[8];
@@ -146,7 +138,7 @@ public class Soldier extends Attacker {
             return null;
         if (canDie > 0) {
             for (int i = 8; --i >= 0;) {
-                Cache.canMove[i] = micros[i].canBeAttacked <= 0;
+                if (micros[i].canBeAttacked > 0) Cache.canMove[i] = false;
             }
             return null;
         }
@@ -206,17 +198,6 @@ public class Soldier extends Attacker {
                                 canKill = 1;
                         }
                     }
-            }
-        }
-
-        void updateAlly(RobotInfo ally) throws GameActionException {
-            if (canMove == 0) return;
-            switch (ally.type.getBaseType()) {
-                case MOPPER: break;
-                case SOLDIER: break;
-                case SPLASHER: break;
-                default:
-                    break;
             }
         }
 
