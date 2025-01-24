@@ -11,12 +11,16 @@ public class Attacker extends Unit {
     public static boolean init() throws GameActionException {
         if (Unit.init())
             return true;
-
         for (MapInfo info: rc.senseNearbyMapInfos(GameConstants.BUILD_ROBOT_RADIUS_SQUARED)) {
-            if(info.hasRuin())
+            if (info.hasRuin())
                 mySpawnRuin = info.getMapLocation();
         }
-        paintLocations.add(mySpawnRuin);
+        if (rc.canSenseRobotAtLocation(mySpawnRuin)) {
+            RobotInfo tower = rc.senseRobotAtLocation(mySpawnRuin);
+            if (tower.type == UnitType.LEVEL_ONE_MONEY_TOWER || tower.type.getBaseType() == UnitType.LEVEL_ONE_PAINT_TOWER) {
+                paintLocations.add(mySpawnRuin);
+            }
+        }
         Debug.betterAssert(mySpawnRuin != null, "spawn ruin not set");
         return false;
     }
@@ -28,16 +32,16 @@ public class Attacker extends Unit {
 
         if (rebuildLocation == null)
             return false;
+        Debug.addIndicatorString(Debug.INFO, "rebuild"+rebuildLocation);
         if (!rc.canSenseLocation(rebuildLocation) || rc.canSenseRobotAtLocation(rebuildLocation) || rc.getNumberTowers() == 25) {
             rebuildLocation = null;
             return false;
         }
-        Debug.addIndicatorString(Debug.INFO, "rebuild"+rebuildLocation);
         if (!rc.getLocation().isAdjacentTo(rebuildLocation)) {
             PathFinder.move(rebuildLocation);
         }
-        if (rc.canBuildRobot(UnitType.LEVEL_ONE_MONEY_TOWER, rebuildLocation)) {
-            rc.buildRobot(UnitType.LEVEL_ONE_MONEY_TOWER, rebuildLocation);
+        if (rc.canCompleteTowerPattern(UnitType.LEVEL_ONE_MONEY_TOWER, rebuildLocation)) {
+            rc.completeTowerPattern(UnitType.LEVEL_ONE_MONEY_TOWER, rebuildLocation);
             rebuildLocation = null;
             return false;
         }

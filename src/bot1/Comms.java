@@ -43,51 +43,57 @@ public class Comms extends RobotPlayer {
 
     public static void _parse_message(Message message) throws GameActionException {
         int message_bytes = message.getBytes();
-        switch (message_bytes & 0b11110000000000000000000000000000) {
+        switch ((message_bytes & 0b11110000000000000000000000000000) >> 28) {
         case 1:
             onTowerHeartbeat(
                 message.getSenderID(),
-                message_bytes & 0b00001110000000000000000000000000,
-                message_bytes & 0b00000001111111111110000000000000,
-                message_bytes & 0b00000000000000000001000000000000,
-                message_bytes & 0b00000000000000000000100000000000
+                (message_bytes & 0b00001110000000000000000000000000) >> 25,
+                (message_bytes & 0b00000001111111111110000000000000) >> 13,
+                (message_bytes & 0b00000000000000000001000000000000) >> 12,
+                (message_bytes & 0b00000000000000000000100000000000) >> 11
             );
              break;
         case 2:
             onRobotHeartbeat(
                 message.getSenderID(),
-                message_bytes & 0b00001110000000000000000000000000
+                (message_bytes & 0b00001110000000000000000000000000) >> 25
             );
              break;
         }
     }
 
 
-    public static void sendTowerHeartbeat(MapLocation send_loc, int sym, int loc, int isRespawn, int isPaintTower) throws GameActionException {
+    public static int sendTowerHeartbeat(MapLocation send_loc, int sym, int loc, int isRespawn, int isPaintTower) throws GameActionException {
         int encoded = (1 << 28) | (sym << 25) | (loc << 13) | (isRespawn << 12) | (isPaintTower << 11);
         if (send_loc == null) {
             if (rc.canBroadcastMessage()) {
                 rc.broadcastMessage(encoded);
+                return 1;
             }
         } else {
             if (rc.canSendMessage(send_loc)) {
                 rc.sendMessage(send_loc, encoded);
+                return 1;
             }
         }
+        return 0;
 
     }
 
-    public static void sendRobotHeartbeat(MapLocation send_loc, int sym) throws GameActionException {
+    public static int sendRobotHeartbeat(MapLocation send_loc, int sym) throws GameActionException {
         int encoded = (2 << 28) | (sym << 25);
         if (send_loc == null) {
             if (rc.canBroadcastMessage()) {
                 rc.broadcastMessage(encoded);
+                return 1;
             }
         } else {
             if (rc.canSendMessage(send_loc)) {
                 rc.sendMessage(send_loc, encoded);
+                return 1;
             }
         }
+        return 0;
 
     }
 }
