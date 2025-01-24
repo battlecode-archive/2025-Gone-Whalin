@@ -58,7 +58,7 @@ public class Tower extends Unit {
 //            if (rc.getRoundNum() >= 200 * Math.max(rc.getMapHeight(), rc.getMapWidth()) / 60 && FastMath.fakefloat() < (0.5 * Math.max(1,Math.max(rc.getMapHeight(), rc.getMapWidth()) / 40))) {
 //                tryBuildToward(UnitType.SPLASHER, MapRecorder.getSymmetricLoc(rc.getLocation()));
 //            } else
-                if (rc.getRoundNum() > 50 && FastMath.fakefloat() < 0.25) {
+            if (rc.getRoundNum() > 50 && FastMath.fakefloat() < 0.25) {
                 tryBuildToward(UnitType.MOPPER, MapRecorder.getSymmetricLoc(rc.getLocation()));
             } else {
                 tryBuildToward(UnitType.SOLDIER, MapRecorder.getSymmetricLoc(rc.getLocation()));

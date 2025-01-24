@@ -49,13 +49,22 @@ public class Tower extends Unit {
         tryAttack();
         int buffer = 1000 + 250 * rc.getNumberTowers();
 
-        if (Cache.nearbyEnemies.length > 0 && Cache.nearbyFriends.length <= 1 && rc.getMoney() >= UnitType.MOPPER.moneyCost + 1200) {
+        if (Cache.nearbyEnemies.length > 0 && Cache.nearbyFriends.length <= 2 && rc.getMoney() >= UnitType.MOPPER.moneyCost + 1200) {
             tryBuildToward(UnitType.MOPPER, Cache.nearbyEnemies[0].location);
         }
 
         if (rc.isActionReady() && rc.getMoney() >= UnitType.SOLDIER.moneyCost + buffer) {
             // Logic right now = the bigger the map the more splashers you want
-            if (rc.getRoundNum() >= 200 * Math.max(rc.getMapHeight(), rc.getMapWidth()) / 60 && FastMath.fakefloat() < (0.5 * Math.max(1,Math.max(rc.getMapHeight(), rc.getMapWidth()) / 40))) {
+//            double splasherProbability = 0.5;
+//            if (rc.getMapHeight() * rc.getMapWidth() >= 2500) {
+//                splasherProbability = 0.9;
+//            }
+//            double splasherProbability = 0.5 * Math.max(1,Math.max(rc.getMapHeight(), rc.getMapWidth()) / 30);
+            double mapSize = rc.getMapHeight() * rc.getMapWidth();
+            double factor = Math.exp(mapSize / 1200); // at least at most e^3 = 20
+            double splasherProbability = 0.3 + (0.5 * ((factor - 1) / (1 + factor))); // [0.5, 0.9]
+//            if (rc.getRoundNum() >= 200 * Math.max(rc.getMapHeight(), rc.getMapWidth()) / 60 && FastMath.fakefloat() < (0.5 * Math.max(1,Math.max(rc.getMapHeight(), rc.getMapWidth()) / 40))) {
+            if (rc.getRoundNum() >= Math.max(100, 300 * Math.max(rc.getMapHeight(), rc.getMapWidth())) / 60 && FastMath.fakefloat() < splasherProbability) {
                 tryBuildToward(UnitType.SPLASHER, MapRecorder.getSymmetricLoc(rc.getLocation()));
             } else if (rc.getRoundNum() > 50 && FastMath.fakefloat() < 0.25) {
                 tryBuildToward(UnitType.MOPPER, MapRecorder.getSymmetricLoc(rc.getLocation()));

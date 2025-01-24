@@ -14,6 +14,8 @@ public class Mopper extends Attacker {
     public static boolean play() throws GameActionException {
         if (Attacker.play())
             return true;
+        // Give paint to nearby allies with 0 paint to save them
+        trySaveDeadAlly();
         if (micro()) {
             Debug.addIndicatorString(Debug.MICRO, "micro");
             return true;
@@ -32,6 +34,17 @@ public class Mopper extends Attacker {
 //            PathFinder.move(target);
 //        }
         return false;
+    }
+
+    private static void trySaveDeadAlly() throws GameActionException {
+        if (rc.getPaint() <= myType.paintCapacity / 2) {
+            return;
+        }
+        for (RobotInfo nearbyFriend: Cache.nearbyFriends) {
+            if (nearbyFriend.paintAmount == 0 && rc.canTransferPaint(nearbyFriend.location, 10)) {
+                rc.transferPaint(nearbyFriend.location, 10);
+            }
+        }
     }
 
     private static void tryErase() throws GameActionException {
