@@ -56,23 +56,28 @@ public class Attacker extends Unit {
     public static FastIterableLocSet paintLocations = new FastIterableLocSet(5);
     public static MapLocation homeTarget = null;
     public static boolean returnHome() throws GameActionException {
-        if (rc.getPaint() > myType.paintCapacity / 2) {
+        if (homeTarget != null && rc.getPaint() > myType.paintCapacity * 3 / 4) {
             homeTarget = null;
             return false;
         }
-        if (homeTarget == null && paintLocations.size > 0) {
-            paintLocations.updateIterable();
-            int bestDis = Integer.MAX_VALUE;
-            for (int i = paintLocations.size; --i >= 0;) {
-                int dis = rc.getLocation().distanceSquaredTo(paintLocations.locs[i]);
-                if (dis < bestDis) {
-                    bestDis = dis;
-                    homeTarget = paintLocations.locs[i];
+        if (homeTarget == null && rc.getPaint() < myType.paintCapacity / 3) {
+            if (paintLocations.size > 0) {
+                paintLocations.updateIterable();
+                int bestDis = Integer.MAX_VALUE;
+                for (int i = paintLocations.size; --i >= 0;) {
+                    int dis = rc.getLocation().distanceSquaredTo(paintLocations.locs[i]);
+                    if (dis < bestDis) {
+                        bestDis = dis;
+                        homeTarget = paintLocations.locs[i];
+                    }
                 }
+            } else {
+                Debug.addIndicatorString(Debug.INFO, "nohome");
+                PathFinder.move(Explorer.getAnyExploreTarget(10));
+                return false;
             }
         }
         if (homeTarget == null) {
-            Debug.addIndicatorString(Debug.INFO, "nohome");
             return false;
         }
         Debug.addIndicatorString(Debug.INFO, "home"+homeTarget);
@@ -89,9 +94,13 @@ public class Attacker extends Unit {
             if (rc.getLocation().isWithinDistanceSquared(homeTarget, 8)) {
                 int paintToGet = myType.paintCapacity - rc.getPaint();
                 boolean shouldGetPaint = tower.getPaintAmount() >= paintToGet;
-                if (tower.type.getBaseType() == UnitType.LEVEL_ONE_MONEY_TOWER && tower.paintAmount > 0)
+                if (tower.type.getBaseType() == UnitType.LEVEL_ONE_MONEY_TOWER && tower.paintAmount > 0) {
                     shouldGetPaint = true;
-                paintToGet = Math.min(paintToGet, tower.paintAmount);
+                    paintToGet = Math.min(paintToGet, tower.paintAmount);
+//                    if (rc.getType() != UnitType.MOPPER && tower.paintAmount - paintToGet > 50 && tower.paintAmount - paintToGet < 100) {
+//                        paintToGet -= 100 - tower.paintAmount + paintToGet;
+//                    }
+                }
                 if (shouldGetPaint) {
                     if (!rc.getLocation().isAdjacentTo(homeTarget)) {
                         PathFinder.move(homeTarget);
@@ -112,7 +121,15 @@ public class Attacker extends Unit {
     }
 
     public static void addPaintTower(MapLocation loc) {
-        paintLocations.add(loc);
+        if (paintLocations.add(loc)) {
+            if (homeTarget != null) {
+                int newDis = rc.getLocation().distanceSquaredTo(loc);
+                int oldDis = rc.getLocation().distanceSquaredTo(homeTarget);
+                if (newDis < oldDis) {
+                    homeTarget = loc;
+                }
+            }
+        }
     }
 
     public static void removePaintTower(MapLocation loc) {
@@ -123,12 +140,11 @@ public class Attacker extends Unit {
         if (Unit.endTurn())
             return true;
 
-        for (int i = Cache.nearbyFriends.length; --i >= 0;) {
-            if (Cache.nearbyFriends[i].type.isTowerType()) {
-                if (rc.canSendMessage(Cache.nearbyFriends[i].location)) {
-                    Comms.sendRobotHeartbeat(Cache.nearbyFriends[i].location, MapRecorder.symmetry);
-                    return false;
-                }
+        for (int i = Cache.nearbyRuins.length; --i >= 0;) {
+            MapLocation loc = Cache.nearbyRuins[i];
+            if (rc.canSenseRobotAtLocation(loc) && rc.canSendMessage(loc)) {
+                Comms.sendRobotHeartbeat(Cache.nearbyRuins[i], MapRecorder.symmetry);
+                return false;
             }
         }
         return false;

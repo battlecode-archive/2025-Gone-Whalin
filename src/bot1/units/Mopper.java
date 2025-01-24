@@ -26,7 +26,7 @@ public class Mopper extends Attacker {
                 && (!rc.canSenseRobotAtLocation(target) || rc.senseRobotAtLocation(target).team == myTeam)) {
             hasRushed = true;
         }
-        if (hasRushed) {
+        if (hasRushed || rc.getID() % 2 == 0) {
             explore();
         } else {
             PathFinder.move(target);
@@ -35,8 +35,6 @@ public class Mopper extends Attacker {
     }
 
     private static void tryErase() throws GameActionException {
-        if (!rc.isActionReady())
-            return;
         MapInfo[] infos = rc.senseNearbyMapInfos(-1);
         MapLocation bestTarget = null;
         double bestDistance = Double.MAX_VALUE;
@@ -201,6 +199,8 @@ public class Mopper extends Attacker {
         }
 
         void updateEnemy(RobotInfo enemy) throws GameActionException {
+            if (enemy.paintAmount == 0)
+                return;
             if (canMove == 0) return;
             switch (enemy.type.getBaseType()) {
                 case MOPPER:
@@ -282,7 +282,7 @@ public class Mopper extends Attacker {
     }
 
     public static void processEnemy(RobotInfo enemy) {
-        if (enemy.type.isTowerType())
+        if (enemy.type.isTowerType() || enemy.paintAmount == 0)
             return;
         double enemyScore = getEffectivePaintCost(enemy.type.moneyCost, enemy.paintAmount, GameConstants.MOPPER_SWING_PAINT_DEPLETION);
         int enemy_dx = enemy.location.x - rc.getLocation().x;
