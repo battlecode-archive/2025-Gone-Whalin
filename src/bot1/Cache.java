@@ -9,6 +9,7 @@ public class Cache extends RobotPlayer {
     public static int[] directionPaintCost = new int[9];
     public static int minMoveableCost;
     public static int nearbyMyPaintCnt = 0;
+    public static boolean[] canMove;
 
     public static void update() throws GameActionException {
         nearbyEnemies = rc.senseNearbyRobots(-1, oppTeam);
@@ -32,6 +33,7 @@ public class Cache extends RobotPlayer {
         // reference
         // https://github.com/battlecode/battlecode25/blob/master/engine/src/main/battlecode/world/InternalRobot.java#L599
         directionPaintCost = new int[9];
+        canMove = new boolean[9];
         minMoveableCost = 0x3f3f3f3f;
         if (rc.isMovementReady() && rc.getType().isRobotType()) {
             for (int i = 9; --i >= 0;) {
@@ -39,6 +41,7 @@ public class Cache extends RobotPlayer {
                 if (dir != Direction.CENTER && !rc.canMove(dir)) {
                     continue;
                 }
+                canMove[dir.ordinal()] = true;
                 MapLocation loc = rc.adjacentLocation(dir);
                 MapInfo info = rc.senseMapInfo(loc);
                 int mopperMultiplier = rc.getType() == UnitType.MOPPER ? GameConstants.MOPPER_PAINT_PENALTY_MULTIPLIER : 1;
