@@ -36,5 +36,5 @@ public class Constants {
     // maplen string is 4200 len
     public static final String STRING_LEN_4200 = SIX_HUNDRED_LEN_STRING + SIX_HUNDRED_LEN_STRING + SIX_HUNDRED_LEN_STRING + SIX_HUNDRED_LEN_STRING + SIX_HUNDRED_LEN_STRING + SIX_HUNDRED_LEN_STRING + SIX_HUNDRED_LEN_STRING;
 
-    public static final int MICRO_MIN_BYTECODE_REMAINING = 8000;
+    public static final int MICRO_MIN_BYTECODE_REMAINING = 6000;
 }
