@@ -131,14 +131,13 @@ public class Mopper extends Attacker {
 
         // TODO consider skipping micro stage when there is a giant wall separating us and enemy
         MicroDirection micro = micros[8];
-        int canBeAttacked = 0;
         for (int i = 0; i < 8; ++i) {
-            canBeAttacked |= micros[i].canBeAttacked;
             if (micros[i].isBetterThan(micro)) micro = micros[i];
         }
         if (micro.dir.equals(Direction.CENTER) && micro.bestOffenseScore <= 0) {
+            Debug.addIndicatorString(Debug.INFO, "quitmicro");
             for (int i = 8; --i >= 0;) {
-                Cache.directionPaintCost[i] += micros[i].canBeAttacked * 100;
+                Cache.canMove[i] = micros[i].canBeAttacked <= 0;
             }
             return false;
         }

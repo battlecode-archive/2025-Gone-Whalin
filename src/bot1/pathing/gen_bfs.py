@@ -135,7 +135,7 @@ def gen_bfs(radius):
                     for dx, dy in dxdy:
                         immediate_s = ""
                         if (x+dx,y+dy) == (0, 0):
-                            immediate_s = f"""Math.round((Cache.directionPaintCost[{direction_ord(direction_to(-dx, -dy))}] - Cache.minMoveableCost) / timeCostInPaint) + """
+                            immediate_s = f"""(Cache.canMove[{direction_ord(direction_to(-dx, -dy))}]? Math.round((Cache.directionPaintCost[{direction_ord(direction_to(-dx, -dy))}] - Cache.minMoveableCost) / timeCostInPaint) : 999999) + """
                         if encode(x+dx, y+dy) in visited:
                             out += f"""
             {indent}if (d{encode(x,y)} > d{encode(x+dx,y+dy)}) {{ // from ({x+dx}, {y+dy})
@@ -282,7 +282,7 @@ public class BFS{rad} extends RobotPlayer {{
     public static double currDist;
 
     public static Direction direction(double dist) {{
-        if (dist==Double.POSITIVE_INFINITY || dist < 0) {{
+        if (dist > 10000 || dist < 0) {{
             return null;
         }}
         return DIRECTIONS[(int)(dist * 16 % 16)];

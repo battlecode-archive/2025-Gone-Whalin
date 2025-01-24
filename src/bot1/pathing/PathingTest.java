@@ -13,7 +13,7 @@ public class PathingTest {
     private static MapLocation homeLoc = null;
 
     public static void run(RobotController rc) throws GameActionException {
-        if (rc.getType() == UnitType.LEVEL_ONE_PAINT_TOWER) {
+        if (rc.getType().getBaseType() == UnitType.LEVEL_ONE_PAINT_TOWER) {
             if (unitSpawned < 4) {
                 Direction dir = Constants.MOVEABLE_DIRECTIONS[rc.getRoundNum() % 8];
                 UnitType robotToMake = UnitType.SOLDIER;

@@ -315,7 +315,7 @@ public class BugNav extends RobotPlayer {
     }
 
     private static boolean canMove(Direction dir) throws GameActionException {
-        if (rc.canMove(dir))
+        if (rc.canMove(dir) && Cache.canMove[dir.ordinal()])
             return true;
         MapLocation loc = rc.getLocation().add(dir);
         if (rc.canSenseLocation(loc) && rc.canSenseRobotAtLocation(loc)) {

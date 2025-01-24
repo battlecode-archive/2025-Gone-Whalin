@@ -378,7 +378,7 @@ public class BFS20 extends RobotPlayer {
     public static double currDist;
 
     public static Direction direction(double dist) {
-        if (dist==Double.POSITIVE_INFINITY || dist < 0) {
+        if (dist > 10000 || dist < 0) {
             return null;
         }
         return DIRECTIONS[(int)(dist * 16 % 16)];
@@ -672,13 +672,13 @@ public class BFS20 extends RobotPlayer {
 
         if (rc.canSenseLocation(l111) && rc.sensePassability(l111)) { // check (-1, 0) 
             if (d111 > d112) { // from (0, 0)
-                d111 = Math.round((Cache.directionPaintCost[6] - Cache.minMoveableCost) / timeCostInPaint) + 0.4375;
+                d111 = (Cache.canMove[6]? Math.round((Cache.directionPaintCost[6] - Cache.minMoveableCost) / timeCostInPaint) : 999999) + 0.4375;
             }
             d111 += 1;
         }
         if (rc.canSenseLocation(l97) && rc.sensePassability(l97)) { // check (0, -1) 
             if (d97 > d112) { // from (0, 0)
-                d97 = Math.round((Cache.directionPaintCost[4] - Cache.minMoveableCost) / timeCostInPaint) + 0.5;
+                d97 = (Cache.canMove[4]? Math.round((Cache.directionPaintCost[4] - Cache.minMoveableCost) / timeCostInPaint) : 999999) + 0.5;
             }
             if (d97 > d111) { // from (-1, 0)
                 d97 = d111;
@@ -687,7 +687,7 @@ public class BFS20 extends RobotPlayer {
         }
         if (rc.canSenseLocation(l127) && rc.sensePassability(l127)) { // check (0, 1) 
             if (d127 > d112) { // from (0, 0)
-                d127 = Math.round((Cache.directionPaintCost[0] - Cache.minMoveableCost) / timeCostInPaint) + 0.375;
+                d127 = (Cache.canMove[0]? Math.round((Cache.directionPaintCost[0] - Cache.minMoveableCost) / timeCostInPaint) : 999999) + 0.375;
             }
             if (d127 > d111) { // from (-1, 0)
                 d127 = d111;
@@ -696,7 +696,7 @@ public class BFS20 extends RobotPlayer {
         }
         if (rc.canSenseLocation(l113) && rc.sensePassability(l113)) { // check (1, 0) 
             if (d113 > d112) { // from (0, 0)
-                d113 = Math.round((Cache.directionPaintCost[2] - Cache.minMoveableCost) / timeCostInPaint) + 0.3125;
+                d113 = (Cache.canMove[2]? Math.round((Cache.directionPaintCost[2] - Cache.minMoveableCost) / timeCostInPaint) : 999999) + 0.3125;
             }
             if (d113 > d97) { // from (0, -1)
                 d113 = d97;
@@ -708,7 +708,7 @@ public class BFS20 extends RobotPlayer {
         }
         if (rc.canSenseLocation(l96) && rc.sensePassability(l96)) { // check (-1, -1) 
             if (d96 > d112) { // from (0, 0)
-                d96 = Math.round((Cache.directionPaintCost[5] - Cache.minMoveableCost) / timeCostInPaint) + 0.1875;
+                d96 = (Cache.canMove[5]? Math.round((Cache.directionPaintCost[5] - Cache.minMoveableCost) / timeCostInPaint) : 999999) + 0.1875;
             }
             if (d96 > d111) { // from (-1, 0)
                 d96 = d111;
@@ -720,7 +720,7 @@ public class BFS20 extends RobotPlayer {
         }
         if (rc.canSenseLocation(l126) && rc.sensePassability(l126)) { // check (-1, 1) 
             if (d126 > d112) { // from (0, 0)
-                d126 = Math.round((Cache.directionPaintCost[7] - Cache.minMoveableCost) / timeCostInPaint) + 0.125;
+                d126 = (Cache.canMove[7]? Math.round((Cache.directionPaintCost[7] - Cache.minMoveableCost) / timeCostInPaint) : 999999) + 0.125;
             }
             if (d126 > d111) { // from (-1, 0)
                 d126 = d111;
@@ -732,7 +732,7 @@ public class BFS20 extends RobotPlayer {
         }
         if (rc.canSenseLocation(l98) && rc.sensePassability(l98)) { // check (1, -1) 
             if (d98 > d112) { // from (0, 0)
-                d98 = Math.round((Cache.directionPaintCost[3] - Cache.minMoveableCost) / timeCostInPaint) + 0.25;
+                d98 = (Cache.canMove[3]? Math.round((Cache.directionPaintCost[3] - Cache.minMoveableCost) / timeCostInPaint) : 999999) + 0.25;
             }
             if (d98 > d97) { // from (0, -1)
                 d98 = d97;
@@ -744,7 +744,7 @@ public class BFS20 extends RobotPlayer {
         }
         if (rc.canSenseLocation(l128) && rc.sensePassability(l128)) { // check (1, 1) 
             if (d128 > d112) { // from (0, 0)
-                d128 = Math.round((Cache.directionPaintCost[1] - Cache.minMoveableCost) / timeCostInPaint) + 0.0625;
+                d128 = (Cache.canMove[1]? Math.round((Cache.directionPaintCost[1] - Cache.minMoveableCost) / timeCostInPaint) : 999999) + 0.0625;
             }
             if (d128 > d127) { // from (0, 1)
                 d128 = d127;

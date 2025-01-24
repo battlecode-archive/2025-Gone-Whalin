@@ -22,6 +22,7 @@ public class PathFinder extends RobotPlayer {
         if (!rc.isMovementReady())
             return;
         Debug.addIndicatorString(Debug.INFO, "path" + loc.toString());
+        Debug.setIndicatorLine(Debug.INFO, rc.getLocation(), loc, 255, 0, 0);
 
         if (rc.getLocation().equals(loc)) {
             return;
@@ -43,9 +44,10 @@ public class PathFinder extends RobotPlayer {
         if (!useBFS && distanceToTarget < useBFSUnder && roundsSinceMovingCloserToTarget == 0) {
             useBFS = true;
         }
-        if (useBFS && roundsSinceMovingCloserToTarget > 3) {
+        if (useBFS && (roundsSinceMovingCloserToTarget > 3 || rc.canSenseLocation(loc))) {
+            // when can see target just use bug, BFS with paint doesnt work too well
             useBFS = false;
-            useBFSUnder = (int)Math.pow(Math.sqrt(distanceToTarget) - 5, 2.0);
+            useBFSUnder = (int)Math.pow(Math.sqrt(minDistanceToTarget) - 5, 2.0);
         }
 
         if (useBFS) {

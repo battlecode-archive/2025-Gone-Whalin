@@ -138,7 +138,7 @@ public class Soldier extends Attacker {
             return null;
         if (canDie > 0) {
             for (int i = 8; --i >= 0;) {
-                Cache.directionPaintCost[i] += micros[i].canBeAttacked * 10;
+                Cache.canMove[i] = micros[i].canBeAttacked <= 0;
             }
             return null;
         }
