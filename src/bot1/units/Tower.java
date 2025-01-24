@@ -2,10 +2,8 @@ package bot1.units;
 
 import battlecode.common.*;
 import bot1.*;
-import bot1.fast.FastLocIntMap;
-import bot1.fast.FastMath;
+import bot1.fast.*;
 
-import java.io.PipedOutputStream;
 
 public class Tower extends Unit {
     public static boolean canProvidePaint = false;
@@ -28,10 +26,10 @@ public class Tower extends Unit {
             case LEVEL_THREE_DEFENSE_TOWER -> false;
             default -> false;
         };
-        if (target != null && ruin2round.getVal(target) >= rc.getRoundNum() - 5) {
+        if (target != null && (ruin2round.getVal(target) >= rc.getRoundNum() - 5 || rc.getNumberTowers() == 25)) {
             target = null;
         }
-        if (target == null) {
+        if (target == null && rc.getNumberTowers() < 25) {
             Unit.knownRuins.updateIterable();
             for (int i = Unit.knownRuins.size; --i>=0;) {
                 MapLocation loc = Unit.knownRuins.locs[i];
@@ -54,8 +52,12 @@ public class Tower extends Unit {
         if (Cache.nearbyEnemies.length > 0 && Cache.nearbyFriends.length <= 1 && rc.getMoney() >= UnitType.MOPPER.moneyCost + 1200) {
             tryBuildToward(UnitType.MOPPER, Cache.nearbyEnemies[0].location);
         }
+
         if (rc.isActionReady() && rc.getMoney() >= UnitType.SOLDIER.moneyCost + buffer) {
-            if (rc.getRoundNum() > 50 && FastMath.fakefloat() < 0.25) {
+            // Logic right now = the bigger the map the more splashers you want
+            if (rc.getRoundNum() >= 200 * Math.max(rc.getMapHeight(), rc.getMapWidth()) / 60 && FastMath.fakefloat() < (0.5 * Math.max(1,Math.max(rc.getMapHeight(), rc.getMapWidth()) / 40))) {
+                tryBuildToward(UnitType.SPLASHER, MapRecorder.getSymmetricLoc(rc.getLocation()));
+            } else if (rc.getRoundNum() > 50 && FastMath.fakefloat() < 0.25) {
                 tryBuildToward(UnitType.MOPPER, MapRecorder.getSymmetricLoc(rc.getLocation()));
             } else {
                 tryBuildToward(UnitType.SOLDIER, MapRecorder.getSymmetricLoc(rc.getLocation()));
