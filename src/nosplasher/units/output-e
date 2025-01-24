@@ -1,0 +1,301 @@
+switch (enemy_dx) {
+case -3:
+    switch (enemy_dy) {
+    case -2:
+        micros[5].swingScore[3] += enemyScore;
+        break;
+    case -1:
+        micros[5].swingScore[3] += enemyScore;
+        micros[6].swingScore[3] += enemyScore;
+        break;
+    case 0:
+        micros[5].swingScore[3] += enemyScore;
+        micros[6].swingScore[3] += enemyScore;
+        micros[7].swingScore[3] += enemyScore;
+        break;
+    case 1:
+        micros[6].swingScore[3] += enemyScore;
+        micros[7].swingScore[3] += enemyScore;
+        break;
+    case 2:
+        micros[7].swingScore[3] += enemyScore;
+        break;
+    default: break;
+    }
+    break;
+case -2:
+    switch (enemy_dy) {
+    case -3:
+        micros[5].swingScore[2] += enemyScore;
+        break;
+    case -2:
+        micros[4].swingScore[3] += enemyScore;
+        micros[5].swingScore[2] += enemyScore;
+        micros[5].swingScore[3] += enemyScore;
+        micros[6].swingScore[2] += enemyScore;
+        break;
+    case -1:
+        micros[4].swingScore[3] += enemyScore;
+        micros[5].swingScore[3] += enemyScore;
+        micros[6].swingScore[2] += enemyScore;
+        micros[6].swingScore[3] += enemyScore;
+        micros[7].swingScore[2] += enemyScore;
+        micros[8].swingScore[3] += enemyScore;
+        break;
+    case 0:
+        micros[0].swingScore[3] += enemyScore;
+        micros[4].swingScore[3] += enemyScore;
+        micros[5].swingScore[0] += enemyScore;
+        micros[5].swingScore[3] += enemyScore;
+        micros[6].swingScore[3] += enemyScore;
+        micros[7].swingScore[2] += enemyScore;
+        micros[7].swingScore[3] += enemyScore;
+        micros[8].swingScore[3] += enemyScore;
+        break;
+    case 1:
+        micros[0].swingScore[3] += enemyScore;
+        micros[5].swingScore[0] += enemyScore;
+        micros[6].swingScore[0] += enemyScore;
+        micros[6].swingScore[3] += enemyScore;
+        micros[7].swingScore[3] += enemyScore;
+        micros[8].swingScore[3] += enemyScore;
+        break;
+    case 2:
+        micros[0].swingScore[3] += enemyScore;
+        micros[6].swingScore[0] += enemyScore;
+        micros[7].swingScore[0] += enemyScore;
+        micros[7].swingScore[3] += enemyScore;
+        break;
+    default: break;
+    }
+    break;
+case -1:
+    switch (enemy_dy) {
+    case -3:
+        micros[4].swingScore[2] += enemyScore;
+        micros[5].swingScore[2] += enemyScore;
+        break;
+    case -2:
+        micros[3].swingScore[3] += enemyScore;
+        micros[4].swingScore[2] += enemyScore;
+        micros[4].swingScore[3] += enemyScore;
+        micros[5].swingScore[2] += enemyScore;
+        micros[6].swingScore[2] += enemyScore;
+        micros[8].swingScore[2] += enemyScore;
+        break;
+    case -1:
+        micros[0].swingScore[2] += enemyScore;
+        micros[2].swingScore[3] += enemyScore;
+        micros[3].swingScore[3] += enemyScore;
+        micros[4].swingScore[3] += enemyScore;
+        micros[6].swingScore[2] += enemyScore;
+        micros[7].swingScore[2] += enemyScore;
+        micros[8].swingScore[2] += enemyScore;
+        micros[8].swingScore[3] += enemyScore;
+        break;
+    case 0:
+        micros[0].swingScore[2] += enemyScore;
+        micros[0].swingScore[3] += enemyScore;
+        micros[1].swingScore[3] += enemyScore;
+        micros[2].swingScore[3] += enemyScore;
+        micros[3].swingScore[3] += enemyScore;
+        micros[4].swingScore[0] += enemyScore;
+        micros[4].swingScore[3] += enemyScore;
+        micros[5].swingScore[0] += enemyScore;
+        micros[7].swingScore[2] += enemyScore;
+        micros[8].swingScore[3] += enemyScore;
+        break;
+    case 1:
+        micros[0].swingScore[3] += enemyScore;
+        micros[1].swingScore[3] += enemyScore;
+        micros[2].swingScore[3] += enemyScore;
+        micros[4].swingScore[0] += enemyScore;
+        micros[5].swingScore[0] += enemyScore;
+        micros[6].swingScore[0] += enemyScore;
+        micros[8].swingScore[0] += enemyScore;
+        micros[8].swingScore[3] += enemyScore;
+        break;
+    case 2:
+        micros[0].swingScore[0] += enemyScore;
+        micros[0].swingScore[3] += enemyScore;
+        micros[1].swingScore[3] += enemyScore;
+        micros[6].swingScore[0] += enemyScore;
+        micros[7].swingScore[0] += enemyScore;
+        micros[8].swingScore[0] += enemyScore;
+        break;
+    default: break;
+    }
+    break;
+case 0:
+    switch (enemy_dy) {
+    case -3:
+        micros[3].swingScore[2] += enemyScore;
+        micros[4].swingScore[2] += enemyScore;
+        micros[5].swingScore[2] += enemyScore;
+        break;
+    case -2:
+        micros[2].swingScore[2] += enemyScore;
+        micros[3].swingScore[2] += enemyScore;
+        micros[3].swingScore[3] += enemyScore;
+        micros[4].swingScore[2] += enemyScore;
+        micros[5].swingScore[1] += enemyScore;
+        micros[5].swingScore[2] += enemyScore;
+        micros[6].swingScore[2] += enemyScore;
+        micros[8].swingScore[2] += enemyScore;
+        break;
+    case -1:
+        micros[0].swingScore[2] += enemyScore;
+        micros[1].swingScore[2] += enemyScore;
+        micros[2].swingScore[2] += enemyScore;
+        micros[2].swingScore[3] += enemyScore;
+        micros[3].swingScore[3] += enemyScore;
+        micros[5].swingScore[1] += enemyScore;
+        micros[6].swingScore[1] += enemyScore;
+        micros[6].swingScore[2] += enemyScore;
+        micros[7].swingScore[2] += enemyScore;
+        micros[8].swingScore[2] += enemyScore;
+        break;
+    case 0:
+        micros[0].swingScore[2] += enemyScore;
+        micros[1].swingScore[2] += enemyScore;
+        micros[1].swingScore[3] += enemyScore;
+        micros[2].swingScore[3] += enemyScore;
+        micros[3].swingScore[0] += enemyScore;
+        micros[3].swingScore[3] += enemyScore;
+        micros[4].swingScore[0] += enemyScore;
+        micros[5].swingScore[0] += enemyScore;
+        micros[5].swingScore[1] += enemyScore;
+        micros[6].swingScore[1] += enemyScore;
+        micros[7].swingScore[1] += enemyScore;
+        micros[7].swingScore[2] += enemyScore;
+        break;
+    case 1:
+        micros[1].swingScore[3] += enemyScore;
+        micros[2].swingScore[0] += enemyScore;
+        micros[2].swingScore[3] += enemyScore;
+        micros[3].swingScore[0] += enemyScore;
+        micros[4].swingScore[0] += enemyScore;
+        micros[5].swingScore[0] += enemyScore;
+        micros[6].swingScore[0] += enemyScore;
+        micros[6].swingScore[1] += enemyScore;
+        micros[7].swingScore[1] += enemyScore;
+        micros[8].swingScore[0] += enemyScore;
+        break;
+    case 2:
+        micros[0].swingScore[0] += enemyScore;
+        micros[1].swingScore[0] += enemyScore;
+        micros[1].swingScore[3] += enemyScore;
+        micros[2].swingScore[0] += enemyScore;
+        micros[6].swingScore[0] += enemyScore;
+        micros[7].swingScore[0] += enemyScore;
+        micros[7].swingScore[1] += enemyScore;
+        micros[8].swingScore[0] += enemyScore;
+        break;
+    default: break;
+    }
+    break;
+case 1:
+    switch (enemy_dy) {
+    case -3:
+        micros[3].swingScore[2] += enemyScore;
+        micros[4].swingScore[2] += enemyScore;
+        break;
+    case -2:
+        micros[2].swingScore[2] += enemyScore;
+        micros[3].swingScore[2] += enemyScore;
+        micros[4].swingScore[1] += enemyScore;
+        micros[4].swingScore[2] += enemyScore;
+        micros[5].swingScore[1] += enemyScore;
+        micros[8].swingScore[2] += enemyScore;
+        break;
+    case -1:
+        micros[0].swingScore[2] += enemyScore;
+        micros[1].swingScore[2] += enemyScore;
+        micros[2].swingScore[2] += enemyScore;
+        micros[4].swingScore[1] += enemyScore;
+        micros[5].swingScore[1] += enemyScore;
+        micros[6].swingScore[1] += enemyScore;
+        micros[8].swingScore[1] += enemyScore;
+        micros[8].swingScore[2] += enemyScore;
+        break;
+    case 0:
+        micros[0].swingScore[1] += enemyScore;
+        micros[0].swingScore[2] += enemyScore;
+        micros[1].swingScore[2] += enemyScore;
+        micros[3].swingScore[0] += enemyScore;
+        micros[4].swingScore[0] += enemyScore;
+        micros[4].swingScore[1] += enemyScore;
+        micros[5].swingScore[1] += enemyScore;
+        micros[6].swingScore[1] += enemyScore;
+        micros[7].swingScore[1] += enemyScore;
+        micros[8].swingScore[1] += enemyScore;
+        break;
+    case 1:
+        micros[0].swingScore[1] += enemyScore;
+        micros[2].swingScore[0] += enemyScore;
+        micros[3].swingScore[0] += enemyScore;
+        micros[4].swingScore[0] += enemyScore;
+        micros[6].swingScore[1] += enemyScore;
+        micros[7].swingScore[1] += enemyScore;
+        micros[8].swingScore[0] += enemyScore;
+        micros[8].swingScore[1] += enemyScore;
+        break;
+    case 2:
+        micros[0].swingScore[0] += enemyScore;
+        micros[0].swingScore[1] += enemyScore;
+        micros[1].swingScore[0] += enemyScore;
+        micros[2].swingScore[0] += enemyScore;
+        micros[7].swingScore[1] += enemyScore;
+        micros[8].swingScore[0] += enemyScore;
+        break;
+    default: break;
+    }
+    break;
+case 2:
+    switch (enemy_dy) {
+    case -3:
+        micros[3].swingScore[2] += enemyScore;
+        break;
+    case -2:
+        micros[2].swingScore[2] += enemyScore;
+        micros[3].swingScore[1] += enemyScore;
+        micros[3].swingScore[2] += enemyScore;
+        micros[4].swingScore[1] += enemyScore;
+        break;
+    case -1:
+        micros[1].swingScore[2] += enemyScore;
+        micros[2].swingScore[1] += enemyScore;
+        micros[2].swingScore[2] += enemyScore;
+        micros[3].swingScore[1] += enemyScore;
+        micros[4].swingScore[1] += enemyScore;
+        micros[8].swingScore[1] += enemyScore;
+        break;
+    case 0:
+        micros[0].swingScore[1] += enemyScore;
+        micros[1].swingScore[1] += enemyScore;
+        micros[1].swingScore[2] += enemyScore;
+        micros[2].swingScore[1] += enemyScore;
+        micros[3].swingScore[0] += enemyScore;
+        micros[3].swingScore[1] += enemyScore;
+        micros[4].swingScore[1] += enemyScore;
+        micros[8].swingScore[1] += enemyScore;
+        break;
+    case 1:
+        micros[0].swingScore[1] += enemyScore;
+        micros[1].swingScore[1] += enemyScore;
+        micros[2].swingScore[0] += enemyScore;
+        micros[2].swingScore[1] += enemyScore;
+        micros[3].swingScore[0] += enemyScore;
+        micros[8].swingScore[1] += enemyScore;
+        break;
+    case 2:
+        micros[0].swingScore[1] += enemyScore;
+        micros[1].swingScore[0] += enemyScore;
+        micros[1].swingScore[1] += enemyScore;
+        micros[2].swingScore[0] += enemyScore;
+        break;
+    default: break;
+    }
+    break;
+default: break;
+}
