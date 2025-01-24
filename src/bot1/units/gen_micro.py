@@ -1,10 +1,10 @@
 import numpy as np
 # mopper microdirection switch statements:
-move_dxs = [0, 1, 1, 1, 0, -1, -1, -1, 0]
-move_dys = [1, 1, 0, -1, -1, -1, 0, 1, 0]
-
-swing_area = np.array([[0, 0, -1, -1, 1, 1], [1, 2,  1,  2, 1, 2]])
-rotation_matrix = np.array([[0, 1], [-1,  0]])
+# move_dxs = [0, 1, 1, 1, 0, -1, -1, -1, 0]
+# move_dys = [1, 1, 0, -1, -1, -1, 0, 1, 0]
+#
+# swing_area = np.array([[0, 0, -1, -1, 1, 1], [1, 2,  1,  2, 1, 2]])
+# rotation_matrix = np.array([[0, 1], [-1,  0]])
 
 INDENT = "    "
 def indent(cnt):
@@ -84,4 +84,72 @@ def indent(cnt):
 # }}
 #     """)
 #
-#
+# splasher logic
+def get_sq_distance(x1, y1, x2, y2):
+    return (x1 - x2) ** 2 + (y1 - y2) ** 2
+attack_xs = [2, 0, -2, 0, 1, 1, -1, -1]
+attack_ys = [0, 2, 0, -2, 1, -1, 1, -1]
+num_attack_locs = len(attack_xs)
+print("""
+final int MY_PAINT_SCORE = -5;
+final int NEUTRAL_PAINT_SCORE = 5;
+final int ENEMY_PAINT_SCORE = 12;
+final int TOWER_DAMAGE_SCORE = 25;
+final int SCORE_CUFOFF = 65;""")
+print("MapLocation loc;")
+print("PaintType paint;")
+
+for i in range(num_attack_locs):
+    print(f"int score_{i} = 0;")
+    print(f"MapLocation loc_{i} = rc.getLocation().translate({attack_xs[i]}, {attack_ys[i]});")
+for x in range(-4, 5):
+    for y in range(-4, 5):
+        neutral_statements = ""
+        enemy_statements = ""
+        my_statements = ""
+        for i in range(num_attack_locs):
+            attack_x = attack_xs[i]
+            attack_y = attack_ys[i]
+            dis = get_sq_distance(x, y, attack_x, attack_y)
+            if 0 <= dis <= 2:
+                my_statements += f"{indent(2)}score_{i} += MY_PAINT_SCORE;\n"
+                neutral_statements += f"{indent(2)}score_{i} += NEUTRAL_PAINT_SCORE;\n"
+                enemy_statements += f"{indent(2)}score_{i} += ENEMY_PAINT_SCORE;\n"
+            elif dis == 4:
+                my_statements += f"{indent(2)}score_{i} += MY_PAINT_SCORE;\n"
+                neutral_statements += f"{indent(2)}score_{i} += NEUTRAL_PAINT_SCORE;\n"
+        if len(neutral_statements) + len(enemy_statements) + len(my_statements) > 0:
+            print(f"loc = rc.getLocation().translate({x}, {y});")
+            print("if (rc.canSenseLocation(loc)) {")
+            print(f"{indent(1)}paint = rc.senseMapInfo(loc).getPaint();")
+            print(f"{indent(1)}switch (paint) {{")
+            if enemy_statements:
+                print(f"{indent(1)}case ENEMY_PRIMARY: case ENEMY_SECONDARY:")
+                print(enemy_statements, end='')
+                print(f"{indent(2)}break;")
+            if neutral_statements:
+                print(f"{indent(1)}case EMPTY:")
+                print(neutral_statements, end='')
+                print(f"{indent(2)}break;")
+            if my_statements:
+                print(f"{indent(1)}case ALLY_SECONDARY:")
+                print(my_statements, end='')
+                print(f"{indent(2)}break;")
+            print(f"{indent(1)}}}")
+            print("}")
+print(f"int bestScore = SCORE_CUFOFF;")
+print("MapLocation bestLoc = null;")
+for i in range(num_attack_locs):
+    print(f"if (score_{i} > bestScore) {{ bestScore = score_{i}; bestLoc = loc_{i}; }}")
+print("""
+for (MapLocation ruinLoc : Cache.nearbyRuins) {
+    if (rc.canSenseRobotAtLocation(ruinLoc) && rc.senseRobotAtLocation(ruinLoc).team == oppTeam) {""")
+for i in range(num_attack_locs):
+    print(f"{indent(2)}if (ruinLoc.isWithinDistanceSquared(loc_{i}, 8)) score_{i} += TOWER_DAMAGE_SCORE;")
+print("""
+    }
+}""")
+for i in range(num_attack_locs):
+    print(f'Debug.addIndicatorString("{i}:"+score_{i});')
+
+print(f"if (bestScore > SCORE_CUFOFF && rc.canAttack(bestLoc)) rc.attack(bestLoc);")
