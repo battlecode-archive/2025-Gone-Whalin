@@ -818,14 +818,14 @@ public class Splasher extends Attacker {
 
         for (MapLocation ruinLoc : Cache.nearbyRuins) {
             if (rc.canSenseRobotAtLocation(ruinLoc) && rc.senseRobotAtLocation(ruinLoc).team == oppTeam) {
-                if (ruinLoc.isWithinDistanceSquared(loc_0, 8)) score_0 += TOWER_DAMAGE_SCORE;
-                if (ruinLoc.isWithinDistanceSquared(loc_1, 8)) score_1 += TOWER_DAMAGE_SCORE;
-                if (ruinLoc.isWithinDistanceSquared(loc_2, 8)) score_2 += TOWER_DAMAGE_SCORE;
-                if (ruinLoc.isWithinDistanceSquared(loc_3, 8)) score_3 += TOWER_DAMAGE_SCORE;
-                if (ruinLoc.isWithinDistanceSquared(loc_4, 8)) score_4 += TOWER_DAMAGE_SCORE;
-                if (ruinLoc.isWithinDistanceSquared(loc_5, 8)) score_5 += TOWER_DAMAGE_SCORE;
-                if (ruinLoc.isWithinDistanceSquared(loc_6, 8)) score_6 += TOWER_DAMAGE_SCORE;
-                if (ruinLoc.isWithinDistanceSquared(loc_7, 8)) score_7 += TOWER_DAMAGE_SCORE;
+                if (ruinLoc.isWithinDistanceSquared(loc_0, 4)) score_0 += TOWER_DAMAGE_SCORE;
+                if (ruinLoc.isWithinDistanceSquared(loc_1, 4)) score_1 += TOWER_DAMAGE_SCORE;
+                if (ruinLoc.isWithinDistanceSquared(loc_2, 4)) score_2 += TOWER_DAMAGE_SCORE;
+                if (ruinLoc.isWithinDistanceSquared(loc_3, 4)) score_3 += TOWER_DAMAGE_SCORE;
+                if (ruinLoc.isWithinDistanceSquared(loc_4, 4)) score_4 += TOWER_DAMAGE_SCORE;
+                if (ruinLoc.isWithinDistanceSquared(loc_5, 4)) score_5 += TOWER_DAMAGE_SCORE;
+                if (ruinLoc.isWithinDistanceSquared(loc_6, 4)) score_6 += TOWER_DAMAGE_SCORE;
+                if (ruinLoc.isWithinDistanceSquared(loc_7, 4)) score_7 += TOWER_DAMAGE_SCORE;
 
             }
         }

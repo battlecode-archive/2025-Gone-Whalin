@@ -46,6 +46,12 @@ public class Attacker extends Unit {
             rc.completeTowerPattern(UnitType.LEVEL_ONE_MONEY_TOWER, rebuildLocation);
             rebuildLocation = null;
             return false;
+        } else if (rc.getLocation().isAdjacentTo(rebuildLocation)) {
+            if (myType == UnitType.SOLDIER) {
+                Soldier.ruinToProcessedRoundDivTen.remove(rebuildLocation);
+            }
+            rebuildLocation = null;
+            return false;
         }
         return true;
     }

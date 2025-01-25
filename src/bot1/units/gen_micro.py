@@ -145,7 +145,7 @@ print("""
 for (MapLocation ruinLoc : Cache.nearbyRuins) {
     if (rc.canSenseRobotAtLocation(ruinLoc) && rc.senseRobotAtLocation(ruinLoc).team == oppTeam) {""")
 for i in range(num_attack_locs):
-    print(f"{indent(2)}if (ruinLoc.isWithinDistanceSquared(loc_{i}, 8)) score_{i} += TOWER_DAMAGE_SCORE;")
+    print(f"{indent(2)}if (ruinLoc.isWithinDistanceSquared(loc_{i}, 4)) score_{i} += TOWER_DAMAGE_SCORE;")
 print("""
     }
 }""")
