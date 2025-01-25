@@ -4,7 +4,7 @@ import battlecode.common.Direction;
 
 public class Constants {
     // TODO turn this off before major submission
-    public static boolean DEBUG_FAIL_FAST = true;
+    public static boolean DEBUG_FAIL_FAST = false;
     public static boolean PATHING_TEST = false;
 
     public static final Direction[] MOVEABLE_DIRECTIONS = {

@@ -20,7 +20,7 @@ public class Cache extends RobotPlayer {
         nearbyMyPaintCnt = 0;
 
         for (int i = nearbyRuins.length; --i >= 0; ) {
-            if (nearbyRuins[i].equals(defenseTower.location))
+            if (defenseTower != null && nearbyRuins[i].equals(defenseTower.location))
                 defenseTower = null;
             if (myType.isRobotType() && rc.canSenseRobotAtLocation(nearbyRuins[i])) {
                 RobotInfo tower = rc.senseRobotAtLocation(nearbyRuins[i]);

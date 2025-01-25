@@ -76,7 +76,13 @@ public class Soldier extends Attacker {
         for (int i = infos.length; --i >= 0;) {
             MapInfo info = infos[i];
             if (info.getPaint() == PaintType.EMPTY && rc.canAttack(info.getMapLocation())) {
-                rc.attack(info.getMapLocation());
+                int x = info.getMapLocation().x % 4;
+                int y = info.getMapLocation().y % 4;
+                boolean useSecondary = false;
+                switch (x * 4 + y) {
+                    case 0: case 1: case 4: case 10: case 3: case 12: useSecondary = true; break;
+                };
+                rc.attack(info.getMapLocation(), useSecondary);
                 return;
             }
         }

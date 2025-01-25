@@ -167,14 +167,35 @@ public class Attacker extends Unit {
                 break;
             }
         }
-        if (loc2send != null) {
+        if (loc2send != null && knownRuins.size > 0) {
             MapLocation ruin2send = null;
-            contestedRuins.updateIterable();
-            for (int i = contestedRuins.size; --i >= 0;) {
-                MapLocation loc = contestedRuins.locs[i];
-                if (!loc.equals(loc2send) && loc.isWithinDistanceSquared(loc2send, GameConstants.BROADCAST_RADIUS_SQUARED)) {
-                    ruin2send = loc;
-                    break;
+            if (rc.getRoundNum() % 2 == 0) {
+                contestedRuins.updateIterable();
+                for (int i = contestedRuins.size; --i >= 0;) {
+                    MapLocation loc = contestedRuins.locs[i];
+                    if (!loc.equals(loc2send) && loc.isWithinDistanceSquared(loc2send, GameConstants.BROADCAST_RADIUS_SQUARED)) {
+                        ruin2send = loc;
+                        break;
+                    }
+                }
+            } else {
+                knownRuins.updateIterable();
+                int start = FastMath.rand256() % knownRuins.size;
+                for (int i = start; --i >= 0;) {
+                    MapLocation loc = knownRuins.locs[i];
+                    if (!loc.equals(loc2send) && loc.isWithinDistanceSquared(loc2send, GameConstants.BROADCAST_RADIUS_SQUARED)) {
+                        ruin2send = loc;
+                        break;
+                    }
+                }
+                if (ruin2send != null) {
+                    for (int i = knownRuins.size; --i >= start;) {
+                        MapLocation loc = knownRuins.locs[i];
+                        if (!loc.equals(loc2send) && loc.isWithinDistanceSquared(loc2send, GameConstants.BROADCAST_RADIUS_SQUARED)) {
+                            ruin2send = loc;
+                            break;
+                        }
+                    }
                 }
             }
             Comms.sendRobotHeartbeat(loc2send, MapRecorder.symmetry, Util.loc2int(ruin2send));
