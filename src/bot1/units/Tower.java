@@ -49,17 +49,19 @@ public class Tower extends Unit {
         tryAttack();
         int buffer = 1000 + 250 * rc.getNumberTowers();
 
-        if (Cache.nearbyEnemies.length > 0 && Cache.nearbyFriends.length <= 1 && rc.getMoney() >= UnitType.MOPPER.moneyCost + 1200) {
+        if (Cache.nearbyEnemies.length > 0
+                && (Cache.friendlyMopperCnt == 0 || rc.getHealth() < 150)
+                && rc.getMoney() >= UnitType.MOPPER.moneyCost + 1200) {
             tryBuildToward(UnitType.MOPPER, Cache.nearbyEnemies[0].location);
         }
 
         if (rc.isActionReady() && rc.getMoney() >= UnitType.SOLDIER.moneyCost + buffer) {
             double mapSize = rc.getMapHeight() * rc.getMapWidth();
             double factor = Math.exp(mapSize / 1200); // at least at most e^3 = 20
-            double splasherProbability = 0.3 + (0.5 * ((factor - 1) / (1 + factor))); // [0.3, 0.8]
+            double splasherProbability = 0.2 + (0.5 * ((factor - 1) / (1 + factor))); // [0.3, 0.8]
             if (rc.getRoundNum() >= Math.max(100, 300 * Math.max(rc.getMapHeight(), rc.getMapWidth())) / 60 && FastMath.fakefloat() < splasherProbability) {
                 tryBuildToward(UnitType.SPLASHER, MapRecorder.getSymmetricLoc(rc.getLocation()));
-            } else if (rc.getRoundNum() > 50 && FastMath.fakefloat() < 0.25) {
+            } else if (rc.getRoundNum() > 30 && Cache.friendlyMopperCnt == 0 && FastMath.fakefloat() < 0.35) {
                 tryBuildToward(UnitType.MOPPER, MapRecorder.getSymmetricLoc(rc.getLocation()));
             } else {
                 tryBuildToward(UnitType.SOLDIER, MapRecorder.getSymmetricLoc(rc.getLocation()));
@@ -115,7 +117,17 @@ public class Tower extends Unit {
     }
 
     public static boolean endTurn() throws GameActionException {
-        if (rc.getPaint() == 0 && rc.getType() == UnitType.LEVEL_ONE_MONEY_TOWER && rc.getMoney() > 1500 && checkPaint()) {
+        boolean patternGood = true;
+        if (rc.getType() == UnitType.LEVEL_ONE_MONEY_TOWER ) {
+            if (!checkPaint()) {
+                // when pattern is bad, ask ppl to fix it right away
+                patternGood = false;
+                target = rc.getLocation();
+            } else if (target != null && target.equals(rc.getLocation())) {
+                target = null;
+            }
+        }
+        if (rc.getPaint() == 0 && rc.getType() == UnitType.LEVEL_ONE_MONEY_TOWER && rc.getMoney() > 1500 && patternGood) {
             shouldRespawn = true;
         } else {
             shouldRespawn = false;

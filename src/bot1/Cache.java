@@ -10,6 +10,7 @@ public class Cache extends RobotPlayer {
     public static int[] directionPaintCost = new int[9];
     public static int minMoveableCost;
     public static int nearbyMyPaintCnt = 0;
+    public static int friendlyMopperCnt, friendlySoldierCnt;
     public static boolean[] canMove;
     public static RobotInfo defenseTower = null;
 
@@ -34,6 +35,15 @@ public class Cache extends RobotPlayer {
                 }
             }
             Unit.knownRuins.add(nearbyRuins[i]);
+        }
+
+        friendlyMopperCnt = 0;
+        friendlySoldierCnt = 0;
+        for (int i = nearbyFriends.length; --i >= 0; ) {
+            switch (nearbyFriends[i].type) {
+                case MOPPER: friendlyMopperCnt++; break;
+                case SOLDIER: friendlySoldierCnt++; break;
+            }
         }
 
         // calculate the paint cost of each possible move

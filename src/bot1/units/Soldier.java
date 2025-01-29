@@ -142,7 +142,7 @@ public class Soldier extends Attacker {
         }
         if (canBeAttacked == 0)
             return null;
-        if (canDie > 0) {
+        if (canDie > 0 || Cache.friendlySoldierCnt == 0) {
             for (int i = 8; --i >= 0;) {
                 if (micros[i].canBeAttacked > 0) Cache.canMove[i] = false;
             }

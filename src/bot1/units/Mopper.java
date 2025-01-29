@@ -13,12 +13,14 @@ public class Mopper extends Attacker {
     public static boolean play() throws GameActionException {
         if (Attacker.play())
             return true;
+        if (returnHome()) {
+            micro();
+            return true;
+        }
         if (micro()) {
             Debug.addIndicatorString(Debug.MICRO, "micro");
             return true;
         }
-        if (returnHome())
-            return true;
         tryErase();
         explore();
         return false;

@@ -52,13 +52,16 @@ public class BugNav extends RobotPlayer {
         Direction bestDir = null;
         if (canMove(dir))
             bestDir = dir;
-        Direction dirL = dir.rotateLeft();
-        Direction dirR = dir.rotateRight();
-        // do not simple path to somewhere we have been before, which will get us stuck
-        if (canMove(dirL) && !visistedLocs.contains(rc.adjacentLocation(dirL)))
-            bestDir = cmpDir(bestDir, dirL);
-        if (canMove(dirR) && !visistedLocs.contains(rc.adjacentLocation(dirR)))
-            bestDir = cmpDir(bestDir, dirR);
+        if (!rc.getLocation().isWithinDistanceSquared(target, 8)) {
+            // no path around when close for paint problems
+            Direction dirL = dir.rotateLeft();
+            Direction dirR = dir.rotateRight();
+            // do not simple path to somewhere we have been before, which will get us stuck
+            if (canMove(dirL) && !visistedLocs.contains(rc.adjacentLocation(dirL)))
+                bestDir = cmpDir(bestDir, dirL);
+            if (canMove(dirR) && !visistedLocs.contains(rc.adjacentLocation(dirR)))
+                bestDir = cmpDir(bestDir, dirR);
+        }
         return bestDir;
     }
 
