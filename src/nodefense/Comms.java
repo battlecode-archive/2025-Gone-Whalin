@@ -24,7 +24,6 @@ public class Comms extends RobotPlayer {
     }
 
     public static void onTowerHeartbeat(int senderID, int sym, int loc, int isRespawn, int isPaintTower, int target) throws GameActionException {
-        Debug.addIndicatorString("tmsg"+target);
         MapRecorder.eliminateSym(sym, null);
         MapLocation location = Util.int2loc(loc);
         if (myType.isTowerType()) {

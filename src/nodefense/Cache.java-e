@@ -45,23 +45,40 @@ public class Cache extends RobotPlayer {
                 }
                 canMove[dir.ordinal()] = true;
                 MapLocation loc = rc.adjacentLocation(dir);
+                for (int j = nearbyEnemies.length; --j >= 0;) {
+                    RobotInfo enemy = nearbyEnemies[j];
+                    if (enemy.type == UnitType.MOPPER) {
+                        if (enemy.location.isWithinDistanceSquared(loc, 8)) {
+                            if (enemy.location.isWithinDistanceSquared(loc, 2)) {
+                                directionPaintCost[dir.ordinal()] += 5;
+                            } else {
+                                directionPaintCost[dir.ordinal()] += 2;
+                            }
+                        }
+                    }
+                }
                 MapInfo info = rc.senseMapInfo(loc);
                 int mopperMultiplier = rc.getType() == UnitType.MOPPER ? GameConstants.MOPPER_PAINT_PENALTY_MULTIPLIER : 1;
                 int adjacentFriendCnt = rc.senseNearbyRobots(loc, 2, myTeam).length; // including towers...
                 switch (info.getPaint()) {
                     case ALLY_PRIMARY: case ALLY_SECONDARY:
-                        directionPaintCost[i] = adjacentFriendCnt;
+                        directionPaintCost[i] += adjacentFriendCnt;
                         nearbyMyPaintCnt++;
                         break;
                     case ENEMY_PRIMARY: case ENEMY_SECONDARY:
-                        directionPaintCost[i] = GameConstants.PENALTY_ENEMY_TERRITORY * mopperMultiplier + adjacentFriendCnt * 2;
+                        directionPaintCost[i] += GameConstants.PENALTY_ENEMY_TERRITORY * mopperMultiplier + adjacentFriendCnt * 2;
                         break;
                     default:
-                        directionPaintCost[i] = GameConstants.PENALTY_NEUTRAL_TERRITORY * mopperMultiplier + adjacentFriendCnt;
+                        directionPaintCost[i] += GameConstants.PENALTY_NEUTRAL_TERRITORY * mopperMultiplier + adjacentFriendCnt;
                         break;
                 }
                 if (dir != Direction.CENTER)
                     minMoveableCost = Math.min(minMoveableCost, directionPaintCost[i]);
+                // when it's too likely we get attacked, don't go to that tile in pathing
+                if (directionPaintCost[i] >= 10) {
+                    Debug.addIndicatorString("no"+i);
+                    canMove[i] = false;
+                }
             }
         }
         if (minMoveableCost != 0x3f3f3f3f) {

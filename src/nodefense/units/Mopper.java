@@ -9,7 +9,6 @@ import java.nio.file.Path;
 
 public class Mopper extends Attacker {
     private static MicroDirection[] micros;
-    private static boolean hasRushed = false;
 
     public static boolean play() throws GameActionException {
         if (Attacker.play())
@@ -23,16 +22,7 @@ public class Mopper extends Attacker {
         if (returnHome())
             return true;
         tryErase();
-//        MapLocation target = MapRecorder.getSymmetricLoc(mySpawnRuin);
-//        if (rc.canSenseLocation(target) && rc.senseMapInfo(target).hasRuin()
-//                && (!rc.canSenseRobotAtLocation(target) || rc.senseRobotAtLocation(target).team == myTeam)) {
-//            hasRushed = true;
-//        }
-//        if (hasRushed || rc.getID() % 2 == 0) {
         explore();
-//        } else {
-//            PathFinder.move(target);
-//        }
         return false;
     }
 
@@ -97,20 +87,6 @@ public class Mopper extends Attacker {
             micros[7].updateEnemy(enemy);
             micros[8].updateEnemy(enemy);
         }
-        RobotInfo[] allies = Cache.nearbyFriends;
-        for (int i = allies.length;
-             --i >= 0 && Clock.getBytecodesLeft() >= Constants.MICRO_MIN_BYTECODE_REMAINING;) {
-            RobotInfo ally = allies[i];
-            micros[0].updateAlly(ally);
-            micros[1].updateAlly(ally);
-            micros[2].updateAlly(ally);
-            micros[3].updateAlly(ally);
-            micros[4].updateAlly(ally);
-            micros[5].updateAlly(ally);
-            micros[6].updateAlly(ally);
-            micros[7].updateAlly(ally);
-            micros[8].updateAlly(ally);
-        }
         for (int i = 0; i < 8; ++i) {
             micros[i].calculateScore();
         }
@@ -150,7 +126,7 @@ public class Mopper extends Attacker {
         if (micro.dir.equals(Direction.CENTER) && micro.bestOffenseScore <= 0) {
             Debug.addIndicatorString(Debug.INFO, "quitmicro");
             for (int i = 8; --i >= 0;) {
-                Cache.canMove[i] = micros[i].canBeAttacked <= 0;
+                 if(micros[i].canBeAttacked > 0) Cache.canMove[i] = false;
             }
             return false;
         }
@@ -216,14 +192,6 @@ public class Mopper extends Attacker {
             if (canMove == 0) return;
             switch (enemy.type.getBaseType()) {
                 case MOPPER:
-                    if (loc.isAdjacentTo(enemy.location)) {
-                        // in expectation... they attack us every 3 turns
-                        paintCost += (getEffectivePaintCost(10) + getEffectivePaintCost(enemy, Math.min(5, 100 - enemy.paintAmount))) / 3;
-                    } else if (loc.isWithinDistanceSquared(enemy.location, 13)) {
-                        // in expectation... they mop swing us every 2 turns
-                        paintCost += (getEffectivePaintCost(5)) / 2;
-                    }
-                    // !fall through!
                 case SOLDIER:
                 case SPLASHER:
                     if (rc.isActionReady() && loc.isAdjacentTo(enemy.location)) {
@@ -241,20 +209,6 @@ public class Mopper extends Attacker {
                     break;
                 default:
                     canBeAttacked += enemy.location.isWithinDistanceSquared(loc, enemy.type.actionRadiusSquared)? 1 : 0;
-            }
-        }
-
-        void updateAlly(RobotInfo ally) throws GameActionException {
-            if (canMove == 0) return;
-            switch (ally.type.getBaseType()) {
-                case MOPPER:
-                    break;
-                case SOLDIER:
-                    break;
-                case SPLASHER:
-                    break;
-                default:
-                    break;
             }
         }
 

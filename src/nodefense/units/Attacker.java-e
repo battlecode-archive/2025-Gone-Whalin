@@ -159,9 +159,6 @@ public class Attacker extends Unit {
     }
 
     public static boolean endTurn() throws GameActionException {
-        if (Unit.endTurn())
-            return true;
-
         MapLocation loc2send = null;
         for (int i = Cache.nearbyRuins.length; --i >= 0;) {
             MapLocation loc = Cache.nearbyRuins[i];
@@ -182,6 +179,9 @@ public class Attacker extends Unit {
             }
             Comms.sendRobotHeartbeat(loc2send, MapRecorder.symmetry, Util.loc2int(ruin2send));
         }
+        // symmetry go last
+        if (Unit.endTurn())
+            return true;
         return false;
     }
 }

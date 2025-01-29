@@ -122,16 +122,8 @@ public class Soldier extends Attacker {
             if (ally.type == UnitType.SOLDIER) {
                 // when there are multiple soldier, synchronize their step attacks
                 shouldStepAttack = rc.getRoundNum() % 2 == 0;
+                break;
             }
-            micros[0].updateAlly(ally);
-            micros[1].updateAlly(ally);
-            micros[2].updateAlly(ally);
-            micros[3].updateAlly(ally);
-            micros[4].updateAlly(ally);
-            micros[5].updateAlly(ally);
-            micros[6].updateAlly(ally);
-            micros[7].updateAlly(ally);
-            micros[8].updateAlly(ally);
         }
         // TODO consider skipping micro stage when there is a giant wall separating us and enemy
         MicroDirection micro = micros[8];
@@ -146,7 +138,7 @@ public class Soldier extends Attacker {
             return null;
         if (canDie > 0) {
             for (int i = 8; --i >= 0;) {
-                Cache.canMove[i] = micros[i].canBeAttacked <= 0;
+                if (micros[i].canBeAttacked > 0) Cache.canMove[i] = false;
             }
             return null;
         }
@@ -209,17 +201,6 @@ public class Soldier extends Attacker {
             }
         }
 
-        void updateAlly(RobotInfo ally) throws GameActionException {
-            if (canMove == 0) return;
-            switch (ally.type.getBaseType()) {
-                case MOPPER: break;
-                case SOLDIER: break;
-                case SPLASHER: break;
-                default:
-                    break;
-            }
-        }
-
         boolean isBetterThan(MicroDirection other) {
             if (canMove != other.canMove) return canMove > other.canMove;
             if (canKill != other.canKill) return canKill > other.canKill;
@@ -248,7 +229,29 @@ public class Soldier extends Attacker {
                 int lastProcessedRound = ruinToProcessedRoundDivTen.getVal(ruinLoc) * 10;
                 if (state == STATE_RUSHING) {
                     // while rushing, do not ever move to ruin, only paint if necessary
-//                    if (ruinLoc.x >= rc.getMapWidth() / 4 && ruinLoc.x <= rc.getMapWidth() * 3 / 4 && ruinLoc.y >= rc.getMapHeight() / 4 && ruinLoc.y <= rc.getMapHeight() * 3 / 4) {
+//                    MapInfo ruinNorthInfo = null;
+//                    MapInfo ruinSouthInfo = null;
+//                    if (rc.canSenseLocation(ruinLoc.add(Direction.NORTH))) {
+//                        ruinNorthInfo = rc.senseMapInfo(ruinLoc.add(Direction.NORTH));
+//                    }
+//                    if (rc.canSenseLocation(ruinLoc.add(Direction.SOUTH))) {
+//                        ruinSouthInfo = rc.senseMapInfo(ruinLoc.add(Direction.SOUTH));
+//                    }
+//                    if ((ruinNorthInfo != null && ruinNorthInfo.getMark() == PaintType.ALLY_PRIMARY) || (ruinSouthInfo != null && ruinSouthInfo.getMark() == PaintType.ALLY_PRIMARY)) {
+//                        tryPatternAndCheckShouldStop(ruinLoc, GameConstants.DEFENSE_TOWER_PATTERN);
+//                    } else {
+//                    tryPatternAndCheckShouldStop(ruinLoc, GameConstants.MONEY_TOWER_PATTERN);
+//                    }
+                    int centerX = rc.getMapWidth() / 2;
+                    int centerY = rc.getMapHeight() / 2;
+                    int distSquared = (ruinLoc.x - centerX) * (ruinLoc.x - centerX) + (ruinLoc.y - centerY) * (ruinLoc.y - centerY);
+                    double centerRadiusSquared = Math.pow(0.2 * Math.min(H,W),2);
+//                    if (H * W >= 35 * 35 && MapRecorder.symConfirmed && MapRecorder.symmetry == 0b110 && ruinLoc.x >= rc.getMapWidth() / 3 && ruinLoc.x <= rc.getMapWidth() * 2 / 3) {if (H * W >= 35 * 35 && MapRecorder.symConfirmed && MapRecorder.symmetry == 0b110 && ruinLoc.x >= rc.getMapWidth() / 3 && ruinLoc.x <= rc.getMapWidth() * 2 / 3) {
+//                    if (distSquared < centerRadiusSquared) {
+//                            System.out.println("Building defense tower");
+//                        tryPatternAndCheckShouldStop(ruinLoc, GameConstants.DEFENSE_TOWER_PATTERN);
+//                    }
+//                    else if (H * W >= 35 * 35 && MapRecorder.symConfirmed && MapRecorder.symmetry == 0b101 && ruinLoc.y >= rc.getMapHeight() / 3 && ruinLoc.y <= rc.getMapHeight() * 2 / 3) {
 //                        System.out.println("Building defense tower");
 //                        tryPatternAndCheckShouldStop(ruinLoc, GameConstants.DEFENSE_TOWER_PATTERN);
 //                    } else {
@@ -269,17 +272,45 @@ public class Soldier extends Attacker {
         if (ruinTarget == null)
             return false;
 
-        // Choose pattern based on ruinLoc
+//        System.out.println("ruinTarget: " + ruinTarget);
+//        MapInfo ruinNorthInfo = null;
+//        MapInfo ruinSouthInfo = null;
+//        if (rc.canSenseLocation(ruinTarget.add(Direction.NORTH))) {
+//            ruinNorthInfo = rc.senseMapInfo(ruinTarget.add(Direction.NORTH));
+//        }
+//        if (rc.canSenseLocation(ruinTarget.add(Direction.SOUTH))) {
+//            ruinSouthInfo = rc.senseMapInfo(ruinTarget.add(Direction.SOUTH));
+//        }
         int pattern = GameConstants.MONEY_TOWER_PATTERN;
-//        if (ruinTarget.x >= rc.getMapWidth() / 4 && ruinTarget.x <= rc.getMapWidth() * 3 / 4 && ruinTarget.y >= rc.getMapHeight() / 4 && ruinTarget.y <= rc.getMapHeight() * 3 / 4) {
+//        if ((ruinNorthInfo != null && ruinNorthInfo.getMark() == PaintType.ALLY_PRIMARY) || (ruinSouthInfo != null && ruinSouthInfo.getMark() == PaintType.ALLY_PRIMARY)) {
 //            pattern = GameConstants.DEFENSE_TOWER_PATTERN;
 //        }
+//        int centerX = rc.getMapWidth() / 2;
+//        int centerY = rc.getMapHeight() / 2;
+//        int distSquared = (ruinTarget.x - centerX) * (ruinTarget.x - centerX) + (ruinTarget.y - centerY) * (ruinTarget.y - centerY);
+//        double centerRadiusSquared = Math.pow(0.2 * Math.min(H,W),2);
+////        if (H * W >= 35 * 35 && MapRecorder.symConfirmed && MapRecorder.symmetry == 0b110 && ruinTarget.x >= rc.getMapWidth() / 3 && ruinTarget.x <= rc.getMapWidth() * 2 / 3) {
+//        if (distSquared < centerRadiusSquared) {
+//            System.out.println("Building defense tower");
+//            pattern = GameConstants.DEFENSE_TOWER_PATTERN;
+//        }
+//        else if (H * W >= 35 * 35 && MapRecorder.symConfirmed && MapRecorder.symmetry == 0b101 && ruinTarget.y >= rc.getMapHeight() / 3 && ruinTarget.y <= rc.getMapHeight() * 2 / 3) {
+//            System.out.println("Building defense tower");
+//            pattern = GameConstants.DEFENSE_TOWER_PATTERN;
+//        }
+
         Debug.addIndicatorString(Debug.MICRO, "ruin" + ruinTarget);
-        if (rc.senseNearbyRobots(ruinTarget, 2, myTeam).length > 2) {
+        int numSoldiersAtRuin = 0;
+        for (RobotInfo nearbyFriend: rc.senseNearbyRobots(ruinTarget, 2, myTeam)) {
+            if (nearbyFriend.type == UnitType.SOLDIER) {
+                numSoldiersAtRuin++;
+            }
             // if a ruin is already congested, don't go
-            Debug.addIndicatorString(Debug.MICRO, "congest");
-            ruinTarget = null;
-            return false;
+            if (numSoldiersAtRuin >= 2) {
+                Debug.addIndicatorString(Debug.MICRO, "too many soldiers at ruin congest");
+                ruinTarget = null;
+                return false;
+            }
         }
 
         if (tryPatternAndCheckShouldStop(ruinTarget, pattern)) {
@@ -307,6 +338,10 @@ public class Soldier extends Attacker {
         if (rc.getPaint() < 10)
             return false;
 
+        // Mark a 2 on north and south of ruin spot if there is no mark there
+//        tryMarkRuin(center.add(Direction.NORTH), true);
+//        tryMarkRuin(center.add(Direction.SOUTH), true);
+
         RobotInfo tower = null;
         if (rc.canSenseRobotAtLocation(center)) {
             tower = rc.senseRobotAtLocation(center);
@@ -322,6 +357,7 @@ public class Soldier extends Attacker {
             if (tower.type.level > 1 && rc.getRoundNum() < 100)
                 return true;
         }
+
 
         MapLocation loc2paint = null;
         boolean useSecondaryColor = false;
@@ -407,6 +443,9 @@ public class Soldier extends Attacker {
                     mySpawnRuin = center;
                     return true;
                 }
+//                tryMarkRuin(center.add(Direction.NORTH), false);
+//                tryMarkRuin(center.add(Direction.SOUTH), false);
+
                 break;
             case GameConstants.DEFENSE_TOWER_PATTERN:
                 if (rc.canCompleteTowerPattern(UnitType.LEVEL_ONE_DEFENSE_TOWER, center)) {
@@ -424,5 +463,15 @@ public class Soldier extends Attacker {
                 break;
         }
         return false;
+    }
+
+    private static void tryMarkRuin(MapLocation ruinLoc, boolean secondary) throws GameActionException {
+        MapInfo ruinInfo = null;
+        if (rc.canSenseLocation(ruinLoc)) {
+            ruinInfo = rc.senseMapInfo(ruinLoc);
+        }
+        if (ruinInfo != null && ruinInfo.getMark() != PaintType.ALLY_PRIMARY && rc.canMark(ruinLoc)) {
+            rc.mark(ruinLoc, secondary);
+        }
     }
 }

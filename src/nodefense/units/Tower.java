@@ -122,9 +122,6 @@ public class Tower extends Unit {
     }
 
     public static boolean endTurn() throws GameActionException {
-        if (Unit.endTurn())
-            return true;
-
         if (rc.getPaint() == 0 && rc.getType() == UnitType.LEVEL_ONE_MONEY_TOWER && rc.getMoney() > 1500 && checkPaint()) {
             shouldRespawn = true;
         } else {
@@ -141,8 +138,13 @@ public class Tower extends Unit {
                         shouldRespawn? 1 : 0, canProvidePaint? 1 : 0, Util.loc2int(target));
             }
         }
-        if (shouldRespawn && messsagesSent > 0)
+        if (shouldRespawn && messsagesSent > 0) {
             rc.disintegrate();
+        }
+
+        // symmetry go last plz
+        if (Unit.endTurn())
+            return true;
         return false;
     }
 

@@ -1,391 +1,842 @@
 package nodefense.units;
 
 import battlecode.common.*;
-import nodefense.Cache;
-import nodefense.Constants;
-import nodefense.Debug;
-import nodefense.MapRecorder;
-import nodefense.pathing.PathFinder;
+import nodefense.*;
 
 public class Splasher extends Attacker {
-    public static boolean shouldStepAttack;
-    //    private static Splasher.MicroDirection[] micros;
-    private static Splasher.MicroDirection bestMicro;
-    private static Splasher.MicroDirectionPaint bestPaintMicro;
-    private static boolean hasRushed = false;
-
-
-
     public static boolean play() throws GameActionException {
         if (Attacker.play())
             return true;
-        if (micro()) {
-            Debug.addIndicatorString(Debug.MICRO, "micro");
-            return true;
-        }
         if (returnHome())
             return true;
-
-//        // Return to tower if out of paint
-//        if (shouldReturnToTower()) {
-//            returnToTower();
-//            return false;
-//        }
-
-//        MapLocation closestFriend = null;
-//        for (int i = Cache.nearbyFriends.length; --i >= 0;) {
-//            RobotInfo r = Cache.nearbyFriends[i];
-//            if (r.type == UnitType.SOLDIER && r.paintAmount > 100) {
-//                if (closestFriend == null ||
-//                        rc.getLocation().distanceSquaredTo(closestFriend) > rc.getLocation().distanceSquaredTo(r.location)) {
-//                    closestFriend = r.location;
-//                }
-//            }
-//        }
-//        if (closestFriend != null) {
-//            PathFinder.move(closestFriend.add(closestFriend.directionTo(rc.getLocation())));
-//        } else {
-//            MapLocation target = MapRecorder.getSymmetricLoc(mySpawnRuin);
-//            PathFinder.move(target);
-//        }
-        MapLocation target = MapRecorder.getSymmetricLoc(mySpawnRuin);
-        if (rc.canSenseLocation(target) && rc.senseMapInfo(target).hasRuin()
-                && (!rc.canSenseRobotAtLocation(target) || rc.senseRobotAtLocation(target).team == myTeam)) {
-            hasRushed = true;
-        }
-        if (hasRushed || rc.getID() % 2 == 0) {
-            explore();
-        } else {
-            PathFinder.move(target);
-        }
+        if (rc.isActionReady() && rc.getPaint() > 50)
+            tryPaint();
+        explore();
+        if (rc.isActionReady() && rc.getPaint() > 50)
+            tryPaint();
         return false;
     }
 
-    public static boolean micro() throws GameActionException {
-//        if (Cache.nearbyEnemies.length != 0) {
-//            tryAttack();
-//            bestMicro = getBestMicro();
-//            if (bestMicro == null)
-//                return false;
-//            if (bestMicro.dir != Direction.CENTER)
-//                rc.move(bestMicro.dir);
-//            tryAttack();
-//            Debug.addIndicatorString(Debug.MICRO, "micro");
-//            return true;
-//        }
-        tryPaint(true);
-        bestMicro = getBestMicro();
-//        if (bestMicro == null)
-//            return false;
-//        if (bestMicro.dir != Direction.CENTER)
-//            rc.move(bestMicro.dir);
-        return false;
-//        bestPaintMicro = getBestPaintMicro();
-//        if (bestPaintMicro == null) {
-//            return false;
-//        }
-//        if (bestPaintMicro.dir != Direction.CENTER)
-//            rc.move(bestPaintMicro.dir);
-//        tryPaint(false);
-//        Debug.addIndicatorString(Debug.MICRO, "splasher paint micro");
-//        return false;
-    }
-
-    private static Splasher.MicroDirection getBestMicro() throws GameActionException {
-        // Simplified version = loop through all directions, make sure Splasher doesn't move into enemy tower range
-        for (Direction dir : Direction.values()) {
-            MapLocation newLoc = rc.getLocation().add(dir);
-            RobotInfo[] nearbyEnemies = rc.senseNearbyRobots(newLoc, -1, oppTeam);
-            for (RobotInfo nearby : nearbyEnemies) {
-                if (nearby.type.isTowerType() && nearby.location.isWithinDistanceSquared(newLoc, nearby.type.actionRadiusSquared)) {
-                    Cache.canMove[dir.ordinal()] = false;
-                }
-            }
-
-        }
-        return null;
-//        shouldStepAttack = true;
-//        Splasher.MicroDirection[] micros = new Splasher.MicroDirection[9];
-//        for (int i = 9; --i >= 0;)
-//            micros[i] = new Splasher.MicroDirection(Constants.ALL_DIRECTIONS[i]);
-//        RobotInfo[] enemies = Cache.nearbyEnemies;
-//        for (int i = enemies.length;
-//             --i >= 0 && Clock.getBytecodesLeft() >= Constants.MICRO_MIN_BYTECODE_REMAINING;) {
-//            RobotInfo enemy = enemies[i];
-//            micros[0].updateEnemy(enemy);
-//            micros[1].updateEnemy(enemy);
-//            micros[2].updateEnemy(enemy);
-//            micros[3].updateEnemy(enemy);
-//            micros[4].updateEnemy(enemy);
-//            micros[5].updateEnemy(enemy);
-//            micros[6].updateEnemy(enemy);
-//            micros[7].updateEnemy(enemy);
-//            micros[8].updateEnemy(enemy);
-//        }
-//        RobotInfo[] allies = Cache.nearbyFriends;
-//        for (int i = allies.length;
-//             --i >= 0 && Clock.getBytecodesLeft() >= Constants.MICRO_MIN_BYTECODE_REMAINING;) {
-//            RobotInfo ally = allies[i];
-//            if (ally.type == UnitType.SOLDIER) {
-//                // when there are multiple soldier, synchronize their step attacks
-//                shouldStepAttack = rc.getRoundNum() % 2 == 0;
-//            }
-//            micros[0].updateAlly(ally);
-//            micros[1].updateAlly(ally);
-//            micros[2].updateAlly(ally);
-//            micros[3].updateAlly(ally);
-//            micros[4].updateAlly(ally);
-//            micros[5].updateAlly(ally);
-//            micros[6].updateAlly(ally);
-//            micros[7].updateAlly(ally);
-//            micros[8].updateAlly(ally);
-//        }
-//        // TODO consider skipping micro stage when there is a giant wall separating us and enemy
-//        Splasher.MicroDirection micro = micros[8];
-//        int canBeAttacked = 0;
-//        for (int i = 0; i < 8; ++i) {
-//            canBeAttacked |= micros[i].canBeAttacked;
-//            if (micros[i].isBetterThan(micro)) micro = micros[i];
-//        }
-//        if (canBeAttacked == 0)
-//            return null;
-//        return micro;
-    }
-
-    private static Splasher.MicroDirectionPaint getBestPaintMicro() throws GameActionException {
-        shouldStepAttack = true;
-        Splasher.MicroDirectionPaint[] micros = new Splasher.MicroDirectionPaint[9];
-        for (int i = 9; --i >= 0;)
-            micros[i] = new Splasher.MicroDirectionPaint(Constants.ALL_DIRECTIONS[i]);
-        RobotInfo[] enemies = Cache.nearbyEnemies;
-
-        micros[0].update();
-        micros[1].update();
-        micros[2].update();
-        micros[3].update();
-        micros[4].update();
-        micros[5].update();
-        micros[6].update();
-        micros[7].update();
-        micros[8].update();
-
-
-        // TODO consider skipping micro stage when there is a giant wall
-        Splasher.MicroDirectionPaint micro = micros[8];
-        for (int i = 0; i < 8; ++i) {
-            if (micros[i].isBetterThan(micro)) micro = micros[i];
-        }
-        return micro;
-    }
-
-    private static void tryAttack() throws GameActionException {
-        if (!rc.isActionReady())
-            return;
-        RobotInfo bestTarget = null;
-        double bestScore = -Double.MAX_VALUE;
-        for (RobotInfo r : rc.senseNearbyRobots(myType.actionRadiusSquared, oppTeam)) {
-            if (r.type.isTowerType() && rc.canAttack(r.location))
-                rc.attack(r.location);
-        }
-    }
-
-    private static void tryPaint(boolean beforeMicro) throws GameActionException {
-        if (!rc.isActionReady())
-            return;
-        // Iterate over all locations within the attack radius
-        int maxTilesPaintable = 0;
-        MapLocation bestTarget = null;
-
-        // For now, check only four attack spots, 2 up, left, down, right
-        MapLocation origin = rc.getLocation();
-        int[] dx = {0, -2, 0, 2};
-        int[] dy = {2, 0, -2, 0};
-        for (int i = 0; i < dx.length; ++i) {
-//            for (MapLocation attackableLoc : rc.getAllLocationsWithinRadiusSquared(loc,myType.actionRadiusSquared)) {
-            int tilesPainted = 0;
-
-            // For now, check only if ALL adjacent tiles are enemy tiles that can be overwritten
-            MapLocation attackableLoc = new MapLocation(origin.x + dx[i], origin.y + dy[i]);
-            for (MapInfo aoeLoc : rc.senseNearbyMapInfos(attackableLoc, 2)) {
-                if (rc.onTheMap(aoeLoc.getMapLocation()) && (aoeLoc.getPaint() == PaintType.ENEMY_PRIMARY || aoeLoc.getPaint() == PaintType.ENEMY_SECONDARY)) {
-                    tilesPainted++; // Paint empty tiles
-                }
-            }
-
-            // Update the best target if this location paints more tiles
-            if (tilesPainted > maxTilesPaintable) {
-                maxTilesPaintable = tilesPainted;
-                bestTarget = attackableLoc;
-            }
-        }
-
-//        canPaintNumTiles = maxTilesPaintable;
-//        for (MapLocation attackableLoc : rc.getAllLocationsWithinRadiusSquared(rc.getLocation(),myType.actionRadiusSquared)) {
-//            int tilesPainted = 0;
-//
-//            // Check each tile in the circular area of effect
-//            for (MapInfo aoeLoc : rc.senseNearbyMapInfos(attackableLoc, 4)) {
-////                if (rc.onTheMap(aoeLoc.getMapLocation()) && aoeLoc.getPaint() != PaintType.ALLY_PRIMARY && aoeLoc.getPaint() != PaintType.ALLY_SECONDARY) {
-//                if (rc.onTheMap(aoeLoc.getMapLocation()) && (aoeLoc.getPaint() == PaintType.ENEMY_PRIMARY || aoeLoc.getPaint() == PaintType.ENEMY_SECONDARY)) {
-//                    tilesPainted++; // Paint empty tiles
-//                }
-//            }
-//
-//            // Update the best target if this location paints more tiles
-//            if (tilesPainted > maxTilesPaintable) {
-//                maxTilesPaintable = tilesPainted;
-//                bestTarget = attackableLoc;
-//            }
-//        }
-//        if (beforeMicro && maxTilesPaintable < 5) { // Not worth it to attack if beforeMicro and few tiles paintable
-//            return;
-//        }
-        if (maxTilesPaintable < 7)
-            return;
-        if (rc.canAttack(bestTarget)) {
-            rc.attack(bestTarget);
-        }
-    }
-
-    // Function to check if attacker should return to nearest tower to refill paint
-    public static boolean shouldReturnToTower() {
-        return rc.getPaint() <= 50;
-    }
-
-    static class MicroDirection {
-        // xsquare micro: evaluate/update each direction separately
-        // reference https://github.com/IvanGeffner/Battlecode23/blob/master/fortytwo/MicroAttacker.java
-        Direction dir;
+    private static void tryPaint() throws GameActionException {
+        final int MY_PAINT_SCORE = -5;
+        final int NEUTRAL_PAINT_SCORE = 5;
+        final int ENEMY_PAINT_SCORE = 12;
+        final int TOWER_DAMAGE_SCORE = 25;
+        final int SCORE_CUFOFF = 65;
         MapLocation loc;
-        int canMove;
-        int canAttack;
-        int canKill;
-        int canBeAttacked;
-        int canMoveAttackAgain;
-        int paintCost;
-
-        public MicroDirection(Direction dir) throws GameActionException {
-            this.dir = dir;
-            this.loc = rc.getLocation().add(dir);
-            paintCost = Cache.directionPaintCost[dir.ordinal()];
-//            canMoveAttackAgain = shouldStepAttack && canAttackAgain(paintCost) && canMoveAgain(paintCost)? 1 : 0;
-            if (dir == Direction.CENTER || rc.canMove(dir)) {
-                canMove = 1;
-            }
-        }
-
-        void updateEnemy(RobotInfo enemy) throws GameActionException {
-            if (canMove == 0) return;
-            switch (enemy.type.getBaseType()) {
-                case MOPPER: break;
-                case SOLDIER: break;
-                case SPLASHER: break;
-                default:
-                    canBeAttacked += enemy.location.isWithinDistanceSquared(loc, enemy.type.actionRadiusSquared)? 1 : 0;
-                    if (rc.isActionReady()) {
-                        if (enemy.location.isWithinDistanceSquared(loc, myType.actionRadiusSquared)) {
-                            canAttack = 1;
-                            if (enemy.health <= myType.attackStrength)
-                                canKill = 1;
-                        }
-                    }
-            }
-        }
-
-        void updateAlly(RobotInfo ally) throws GameActionException {
-            if (canMove == 0) return;
-            switch (ally.type.getBaseType()) {
-                case MOPPER: break;
-                case SOLDIER: break;
-                case SPLASHER: break;
-                default:
+        PaintType paint;
+        int score_0 = 0;
+        MapLocation loc_0 = rc.getLocation().translate(2, 0);
+        int score_1 = 0;
+        MapLocation loc_1 = rc.getLocation().translate(0, 2);
+        int score_2 = 0;
+        MapLocation loc_2 = rc.getLocation().translate(-2, 0);
+        int score_3 = 0;
+        MapLocation loc_3 = rc.getLocation().translate(0, -2);
+        int score_4 = 0;
+        MapLocation loc_4 = rc.getLocation().translate(1, 1);
+        int score_5 = 0;
+        MapLocation loc_5 = rc.getLocation().translate(1, -1);
+        int score_6 = 0;
+        MapLocation loc_6 = rc.getLocation().translate(-1, 1);
+        int score_7 = 0;
+        MapLocation loc_7 = rc.getLocation().translate(-1, -1);
+        loc = rc.getLocation().translate(-4, 0);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case EMPTY:
+                    score_2 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_2 += MY_PAINT_SCORE;
                     break;
             }
         }
-
-        boolean isBetterThan(Splasher.MicroDirection other) {
-            if (canMove != other.canMove) return canMove > other.canMove;
-            if (canKill != other.canKill) return canKill > other.canKill;
-            if (canMoveAttackAgain != other.canMoveAttackAgain) return canMoveAttackAgain > other.canMoveAttackAgain;
-            if (canMoveAttackAgain > 0) {
-                if (canAttack != other.canAttack) return canAttack > other.canAttack;
-                if (canBeAttacked != other.canBeAttacked) return canBeAttacked < other.canBeAttacked;
-            } else {
-                if (canBeAttacked != other.canBeAttacked) return canBeAttacked < other.canBeAttacked;
+        loc = rc.getLocation().translate(-3, -1);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_2 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_2 += NEUTRAL_PAINT_SCORE;
+                    score_7 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_2 += MY_PAINT_SCORE;
+                    score_7 += MY_PAINT_SCORE;
+                    break;
             }
-            if (paintCost != other.paintCost) return paintCost < other.paintCost;
-            return false;
         }
+        loc = rc.getLocation().translate(-3, 0);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_2 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_2 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_2 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(-3, 1);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_2 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_2 += NEUTRAL_PAINT_SCORE;
+                    score_6 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_2 += MY_PAINT_SCORE;
+                    score_6 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(-2, -2);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_7 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_2 += NEUTRAL_PAINT_SCORE;
+                    score_3 += NEUTRAL_PAINT_SCORE;
+                    score_7 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_2 += MY_PAINT_SCORE;
+                    score_3 += MY_PAINT_SCORE;
+                    score_7 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(-2, -1);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_2 += ENEMY_PAINT_SCORE;
+                    score_7 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_2 += NEUTRAL_PAINT_SCORE;
+                    score_7 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_2 += MY_PAINT_SCORE;
+                    score_7 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(-2, 0);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_2 += ENEMY_PAINT_SCORE;
+                    score_6 += ENEMY_PAINT_SCORE;
+                    score_7 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_2 += NEUTRAL_PAINT_SCORE;
+                    score_6 += NEUTRAL_PAINT_SCORE;
+                    score_7 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_2 += MY_PAINT_SCORE;
+                    score_6 += MY_PAINT_SCORE;
+                    score_7 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(-2, 1);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_2 += ENEMY_PAINT_SCORE;
+                    score_6 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_2 += NEUTRAL_PAINT_SCORE;
+                    score_6 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_2 += MY_PAINT_SCORE;
+                    score_6 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(-2, 2);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_6 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_1 += NEUTRAL_PAINT_SCORE;
+                    score_2 += NEUTRAL_PAINT_SCORE;
+                    score_6 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_1 += MY_PAINT_SCORE;
+                    score_2 += MY_PAINT_SCORE;
+                    score_6 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(-1, -3);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_3 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_3 += NEUTRAL_PAINT_SCORE;
+                    score_7 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_3 += MY_PAINT_SCORE;
+                    score_7 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(-1, -2);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_3 += ENEMY_PAINT_SCORE;
+                    score_7 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_3 += NEUTRAL_PAINT_SCORE;
+                    score_7 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_3 += MY_PAINT_SCORE;
+                    score_7 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(-1, -1);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_2 += ENEMY_PAINT_SCORE;
+                    score_3 += ENEMY_PAINT_SCORE;
+                    score_7 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_2 += NEUTRAL_PAINT_SCORE;
+                    score_3 += NEUTRAL_PAINT_SCORE;
+                    score_5 += NEUTRAL_PAINT_SCORE;
+                    score_6 += NEUTRAL_PAINT_SCORE;
+                    score_7 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_2 += MY_PAINT_SCORE;
+                    score_3 += MY_PAINT_SCORE;
+                    score_5 += MY_PAINT_SCORE;
+                    score_6 += MY_PAINT_SCORE;
+                    score_7 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(-1, 0);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_2 += ENEMY_PAINT_SCORE;
+                    score_6 += ENEMY_PAINT_SCORE;
+                    score_7 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_2 += NEUTRAL_PAINT_SCORE;
+                    score_6 += NEUTRAL_PAINT_SCORE;
+                    score_7 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_2 += MY_PAINT_SCORE;
+                    score_6 += MY_PAINT_SCORE;
+                    score_7 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(-1, 1);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_1 += ENEMY_PAINT_SCORE;
+                    score_2 += ENEMY_PAINT_SCORE;
+                    score_6 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_1 += NEUTRAL_PAINT_SCORE;
+                    score_2 += NEUTRAL_PAINT_SCORE;
+                    score_4 += NEUTRAL_PAINT_SCORE;
+                    score_6 += NEUTRAL_PAINT_SCORE;
+                    score_7 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_1 += MY_PAINT_SCORE;
+                    score_2 += MY_PAINT_SCORE;
+                    score_4 += MY_PAINT_SCORE;
+                    score_6 += MY_PAINT_SCORE;
+                    score_7 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(-1, 2);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_1 += ENEMY_PAINT_SCORE;
+                    score_6 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_1 += NEUTRAL_PAINT_SCORE;
+                    score_6 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_1 += MY_PAINT_SCORE;
+                    score_6 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(-1, 3);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_1 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_1 += NEUTRAL_PAINT_SCORE;
+                    score_6 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_1 += MY_PAINT_SCORE;
+                    score_6 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(0, -4);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case EMPTY:
+                    score_3 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_3 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(0, -3);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_3 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_3 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_3 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(0, -2);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_3 += ENEMY_PAINT_SCORE;
+                    score_5 += ENEMY_PAINT_SCORE;
+                    score_7 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_3 += NEUTRAL_PAINT_SCORE;
+                    score_5 += NEUTRAL_PAINT_SCORE;
+                    score_7 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_3 += MY_PAINT_SCORE;
+                    score_5 += MY_PAINT_SCORE;
+                    score_7 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(0, -1);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_3 += ENEMY_PAINT_SCORE;
+                    score_5 += ENEMY_PAINT_SCORE;
+                    score_7 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_3 += NEUTRAL_PAINT_SCORE;
+                    score_5 += NEUTRAL_PAINT_SCORE;
+                    score_7 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_3 += MY_PAINT_SCORE;
+                    score_5 += MY_PAINT_SCORE;
+                    score_7 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(0, 0);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_4 += ENEMY_PAINT_SCORE;
+                    score_5 += ENEMY_PAINT_SCORE;
+                    score_6 += ENEMY_PAINT_SCORE;
+                    score_7 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_0 += NEUTRAL_PAINT_SCORE;
+                    score_1 += NEUTRAL_PAINT_SCORE;
+                    score_2 += NEUTRAL_PAINT_SCORE;
+                    score_3 += NEUTRAL_PAINT_SCORE;
+                    score_4 += NEUTRAL_PAINT_SCORE;
+                    score_5 += NEUTRAL_PAINT_SCORE;
+                    score_6 += NEUTRAL_PAINT_SCORE;
+                    score_7 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_0 += MY_PAINT_SCORE;
+                    score_1 += MY_PAINT_SCORE;
+                    score_2 += MY_PAINT_SCORE;
+                    score_3 += MY_PAINT_SCORE;
+                    score_4 += MY_PAINT_SCORE;
+                    score_5 += MY_PAINT_SCORE;
+                    score_6 += MY_PAINT_SCORE;
+                    score_7 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(0, 1);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_1 += ENEMY_PAINT_SCORE;
+                    score_4 += ENEMY_PAINT_SCORE;
+                    score_6 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_1 += NEUTRAL_PAINT_SCORE;
+                    score_4 += NEUTRAL_PAINT_SCORE;
+                    score_6 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_1 += MY_PAINT_SCORE;
+                    score_4 += MY_PAINT_SCORE;
+                    score_6 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(0, 2);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_1 += ENEMY_PAINT_SCORE;
+                    score_4 += ENEMY_PAINT_SCORE;
+                    score_6 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_1 += NEUTRAL_PAINT_SCORE;
+                    score_4 += NEUTRAL_PAINT_SCORE;
+                    score_6 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_1 += MY_PAINT_SCORE;
+                    score_4 += MY_PAINT_SCORE;
+                    score_6 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(0, 3);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_1 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_1 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_1 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(0, 4);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case EMPTY:
+                    score_1 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_1 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(1, -3);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_3 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_3 += NEUTRAL_PAINT_SCORE;
+                    score_5 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_3 += MY_PAINT_SCORE;
+                    score_5 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(1, -2);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_3 += ENEMY_PAINT_SCORE;
+                    score_5 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_3 += NEUTRAL_PAINT_SCORE;
+                    score_5 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_3 += MY_PAINT_SCORE;
+                    score_5 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(1, -1);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_0 += ENEMY_PAINT_SCORE;
+                    score_3 += ENEMY_PAINT_SCORE;
+                    score_5 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_0 += NEUTRAL_PAINT_SCORE;
+                    score_3 += NEUTRAL_PAINT_SCORE;
+                    score_4 += NEUTRAL_PAINT_SCORE;
+                    score_5 += NEUTRAL_PAINT_SCORE;
+                    score_7 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_0 += MY_PAINT_SCORE;
+                    score_3 += MY_PAINT_SCORE;
+                    score_4 += MY_PAINT_SCORE;
+                    score_5 += MY_PAINT_SCORE;
+                    score_7 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(1, 0);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_0 += ENEMY_PAINT_SCORE;
+                    score_4 += ENEMY_PAINT_SCORE;
+                    score_5 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_0 += NEUTRAL_PAINT_SCORE;
+                    score_4 += NEUTRAL_PAINT_SCORE;
+                    score_5 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_0 += MY_PAINT_SCORE;
+                    score_4 += MY_PAINT_SCORE;
+                    score_5 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(1, 1);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_0 += ENEMY_PAINT_SCORE;
+                    score_1 += ENEMY_PAINT_SCORE;
+                    score_4 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_0 += NEUTRAL_PAINT_SCORE;
+                    score_1 += NEUTRAL_PAINT_SCORE;
+                    score_4 += NEUTRAL_PAINT_SCORE;
+                    score_5 += NEUTRAL_PAINT_SCORE;
+                    score_6 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_0 += MY_PAINT_SCORE;
+                    score_1 += MY_PAINT_SCORE;
+                    score_4 += MY_PAINT_SCORE;
+                    score_5 += MY_PAINT_SCORE;
+                    score_6 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(1, 2);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_1 += ENEMY_PAINT_SCORE;
+                    score_4 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_1 += NEUTRAL_PAINT_SCORE;
+                    score_4 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_1 += MY_PAINT_SCORE;
+                    score_4 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(1, 3);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_1 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_1 += NEUTRAL_PAINT_SCORE;
+                    score_4 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_1 += MY_PAINT_SCORE;
+                    score_4 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(2, -2);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_5 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_0 += NEUTRAL_PAINT_SCORE;
+                    score_3 += NEUTRAL_PAINT_SCORE;
+                    score_5 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_0 += MY_PAINT_SCORE;
+                    score_3 += MY_PAINT_SCORE;
+                    score_5 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(2, -1);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_0 += ENEMY_PAINT_SCORE;
+                    score_5 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_0 += NEUTRAL_PAINT_SCORE;
+                    score_5 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_0 += MY_PAINT_SCORE;
+                    score_5 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(2, 0);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_0 += ENEMY_PAINT_SCORE;
+                    score_4 += ENEMY_PAINT_SCORE;
+                    score_5 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_0 += NEUTRAL_PAINT_SCORE;
+                    score_4 += NEUTRAL_PAINT_SCORE;
+                    score_5 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_0 += MY_PAINT_SCORE;
+                    score_4 += MY_PAINT_SCORE;
+                    score_5 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(2, 1);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_0 += ENEMY_PAINT_SCORE;
+                    score_4 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_0 += NEUTRAL_PAINT_SCORE;
+                    score_4 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_0 += MY_PAINT_SCORE;
+                    score_4 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(2, 2);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_4 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_0 += NEUTRAL_PAINT_SCORE;
+                    score_1 += NEUTRAL_PAINT_SCORE;
+                    score_4 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_0 += MY_PAINT_SCORE;
+                    score_1 += MY_PAINT_SCORE;
+                    score_4 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(3, -1);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_0 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_0 += NEUTRAL_PAINT_SCORE;
+                    score_5 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_0 += MY_PAINT_SCORE;
+                    score_5 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(3, 0);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_0 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_0 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_0 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(3, 1);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case ENEMY_PRIMARY: case ENEMY_SECONDARY:
+                    score_0 += ENEMY_PAINT_SCORE;
+                    break;
+                case EMPTY:
+                    score_0 += NEUTRAL_PAINT_SCORE;
+                    score_4 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_0 += MY_PAINT_SCORE;
+                    score_4 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        loc = rc.getLocation().translate(4, 0);
+        if (rc.canSenseLocation(loc)) {
+            paint = rc.senseMapInfo(loc).getPaint();
+            switch (paint) {
+                case EMPTY:
+                    score_0 += NEUTRAL_PAINT_SCORE;
+                    break;
+                case ALLY_SECONDARY:
+                    score_0 += MY_PAINT_SCORE;
+                    break;
+            }
+        }
+        int bestScore = SCORE_CUFOFF;
+        MapLocation bestLoc = null;
+        if (score_0 > bestScore) { bestScore = score_0; bestLoc = loc_0; }
+        if (score_1 > bestScore) { bestScore = score_1; bestLoc = loc_1; }
+        if (score_2 > bestScore) { bestScore = score_2; bestLoc = loc_2; }
+        if (score_3 > bestScore) { bestScore = score_3; bestLoc = loc_3; }
+        if (score_4 > bestScore) { bestScore = score_4; bestLoc = loc_4; }
+        if (score_5 > bestScore) { bestScore = score_5; bestLoc = loc_5; }
+        if (score_6 > bestScore) { bestScore = score_6; bestLoc = loc_6; }
+        if (score_7 > bestScore) { bestScore = score_7; bestLoc = loc_7; }
+
+        for (MapLocation ruinLoc : Cache.nearbyRuins) {
+            if (rc.canSenseRobotAtLocation(ruinLoc) && rc.senseRobotAtLocation(ruinLoc).team == oppTeam) {
+                if (ruinLoc.isWithinDistanceSquared(loc_0, 8)) score_0 += TOWER_DAMAGE_SCORE;
+                if (ruinLoc.isWithinDistanceSquared(loc_1, 8)) score_1 += TOWER_DAMAGE_SCORE;
+                if (ruinLoc.isWithinDistanceSquared(loc_2, 8)) score_2 += TOWER_DAMAGE_SCORE;
+                if (ruinLoc.isWithinDistanceSquared(loc_3, 8)) score_3 += TOWER_DAMAGE_SCORE;
+                if (ruinLoc.isWithinDistanceSquared(loc_4, 8)) score_4 += TOWER_DAMAGE_SCORE;
+                if (ruinLoc.isWithinDistanceSquared(loc_5, 8)) score_5 += TOWER_DAMAGE_SCORE;
+                if (ruinLoc.isWithinDistanceSquared(loc_6, 8)) score_6 += TOWER_DAMAGE_SCORE;
+                if (ruinLoc.isWithinDistanceSquared(loc_7, 8)) score_7 += TOWER_DAMAGE_SCORE;
+
+            }
+        }
+        Debug.addIndicatorString("0:"+score_0);
+        Debug.addIndicatorString("1:"+score_1);
+        Debug.addIndicatorString("2:"+score_2);
+        Debug.addIndicatorString("3:"+score_3);
+        Debug.addIndicatorString("4:"+score_4);
+        Debug.addIndicatorString("5:"+score_5);
+        Debug.addIndicatorString("6:"+score_6);
+        Debug.addIndicatorString("7:"+score_7);
+        if (bestScore > SCORE_CUFOFF && rc.canAttack(bestLoc)) rc.attack(bestLoc);
     }
-
-    static class MicroDirectionPaint {
-        // xsquare micro: evaluate/update each direction separately
-        // reference https://github.com/IvanGeffner/Battlecode23/blob/master/fortytwo/MicroAttacker.java
-        Direction dir;
-        MapLocation loc;
-        int canMove;
-        int canPaintNumTiles;
-        int canAttack;
-        int canKill;
-        int canBeAttacked;
-        int canMoveAttackAgain;
-        int paintCost;
-        MapLocation bestTarget;
-
-        public MicroDirectionPaint(Direction dir) throws GameActionException {
-            this.dir = dir;
-            this.loc = rc.getLocation().add(dir);
-            paintCost = Cache.directionPaintCost[dir.ordinal()];
-//            canMoveAttackAgain = shouldStepAttack && canAttackAgain(paintCost) && canMoveAgain(paintCost) ? 1 : 0;
-            if (dir == Direction.CENTER || rc.canMove(dir)) {
-                canMove = 1;
-            }
-        }
-
-        void update() throws GameActionException {
-//            MapLocation bestTarget = null;
-            int maxTilesPaintable = 0;
-
-            // For now, check only four attack spots, 2 up, left, down, right
-            MapLocation origin = rc.getLocation();
-            int[] dx = {0, -2, 0, 2};
-            int[] dy = {2, 0, -2, 0};
-            for (int i = 0; i < dx.length; ++i) {
-//            for (MapLocation attackableLoc : rc.getAllLocationsWithinRadiusSquared(loc,myType.actionRadiusSquared)) {
-                int tilesPainted = 0;
-
-                // For now, check only if ALL adjacent tiles are enemy tiles that can be overwritten
-                MapLocation attackableLoc = new MapLocation(origin.x + dx[i], origin.y + dy[i]);
-                for (MapInfo aoeLoc : rc.senseNearbyMapInfos(attackableLoc, 2)) {
-                    if (rc.onTheMap(aoeLoc.getMapLocation()) && (aoeLoc.getPaint() == PaintType.ENEMY_PRIMARY || aoeLoc.getPaint() != PaintType.ENEMY_SECONDARY)) {
-                        tilesPainted++; // Paint empty tiles
-                    }
-                }
-
-                // Update the best target if this location paints more tiles
-                if (tilesPainted > maxTilesPaintable) {
-                    maxTilesPaintable = tilesPainted;
-                    bestTarget = attackableLoc;
-                }
-            }
-
-            canPaintNumTiles = maxTilesPaintable;
-        }
-
-        boolean isBetterThan(Splasher.MicroDirectionPaint other) {
-            if (canMove != other.canMove) return canMove > other.canMove;
-            if (canPaintNumTiles != other.canPaintNumTiles) return canPaintNumTiles > other.canPaintNumTiles;
-//            if (canKill != other.canKill) return canKill > other.canKill;
-//            if (canMoveAttackAgain != other.canMoveAttackAgain) return canMoveAttackAgain > other.canMoveAttackAgain;
-//            if (canMoveAttackAgain > 0) {
-//                if (canAttack != other.canAttack) return canAttack > other.canAttack;
-//                if (canBeAttacked != other.canBeAttacked) return canBeAttacked < other.canBeAttacked;
-//            } else {
-//                if (canBeAttacked != other.canBeAttacked) return canBeAttacked < other.canBeAttacked;
-//            }
-            if (paintCost != other.paintCost) return paintCost < other.paintCost;
-            return false;
-        }
-    }
-
 }
